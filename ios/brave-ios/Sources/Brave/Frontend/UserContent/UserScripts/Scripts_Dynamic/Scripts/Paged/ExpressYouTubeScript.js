@@ -992,7 +992,9 @@
           const dot = document.createElement('span');
           dot.className = 'brave-tut-pulse-dot';
           const titleText = document.createElement('span');
-          titleText.textContent = 'Claim Premium Youtube \uD83D\uDC40';
+          // Android says "Claim Premium Youtube"; iOS avoids "YouTube Premium", which App Review
+          // reads as offering YouTube's paid product, and names the step that follows instead.
+          titleText.textContent = 'Tap a video to try background play \uD83D\uDC40';
           title.appendChild(dot);
           title.appendChild(titleText);
           const body = document.createElement('div');

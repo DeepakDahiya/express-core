@@ -204,7 +204,7 @@ extension ExpressYouTubeColors {
 }
 
 /// Android's `fragment_golden_youtube_home_screen_shortcut_dialog.xml`: a gift, "You've Unlocked
-/// Premium YouTube ✦", the ad-free and background-play card, "Add to Home Screen" and "Maybe
+/// Golden YouTube ✦" (Android: "Premium YouTube"), the ad-free and background-play card, "Add to Home Screen" and "Maybe
 /// later". Android then shows the launcher's own pin dialog; iOS says where the quick action is.
 struct ExpressGoldenShortcutSheet: View {
   var onAdd: () -> Void
@@ -247,15 +247,17 @@ struct ExpressGoldenShortcutSheet: View {
           Text("You've Unlocked")
             .font(.system(size: 17, weight: .bold))
             .foregroundColor(Color(ExpressYouTubeColors.goldenText))
-          Text("Premium YouTube ✦")
+          // Android says "Premium YouTube"; iOS avoids "YouTube Premium", which App Review reads
+          // as offering YouTube's paid product.
+          Text("Golden YouTube ✦")
             .font(.system(size: 20, weight: .bold))
             .foregroundStyle(Self.titleGradient)
         }
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("You've Unlocked Premium YouTube")
+        .accessibilityLabel("You've Unlocked Golden YouTube")
         .accessibilityAddTraits(.isHeader)
-        Text("Add YouTube Premium to your home screen for a faster, uninterrupted experience.")
+        Text("Add a YouTube shortcut to your Home Screen to open YouTube straight in Express Browser.")
           .font(.system(size: 13))
           .foregroundColor(Color(ExpressYouTubeColors.goldenBody))
           .multilineTextAlignment(.center)
