@@ -12,9 +12,14 @@ brave_version_build = 0
 
 #include "../../../../../out/ios_current_link/args.xcconfig"
 
+// Express Browser: show the whole package.json version (0.0.304 → "0.0.304", build 304), as
+// Android does. Brave shows only major.minor ("1.83"), which for Express's 0.0.x would always be
+// "0.0" and never change between releases.
+brave_ios_marketing_version = $(brave_version_major).$(brave_version_minor).$(brave_version_build)
+
 FRAMEWORK_BASE_BUNDLE_ID = com.brave
-BASE_BUNDLE_ID = $(FRAMEWORK_BASE_BUNDLE_ID).ios
+BASE_BUNDLE_ID = com.discourse
 
 DEVELOPMENT_TEAM = KL8N8XSYF4
 
-BRAVE_URL_SCHEME = brave
+BRAVE_URL_SCHEME = express
