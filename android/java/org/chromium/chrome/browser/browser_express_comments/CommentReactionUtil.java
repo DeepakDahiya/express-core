@@ -14,6 +14,7 @@ import org.chromium.base.ThreadUtils;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -76,6 +77,7 @@ public class CommentReactionUtil {
                 URL url = new URL(String.format(REACTION_URL, mCommentId));
                 connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                         url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+                FeedSession.applyHeaders(connection);
                 connection.setRequestMethod(mEmoji != null ? "PUT" : "DELETE");
                 connection.setConnectTimeout(TIMEOUT_MS);
                 connection.setReadTimeout(TIMEOUT_MS);

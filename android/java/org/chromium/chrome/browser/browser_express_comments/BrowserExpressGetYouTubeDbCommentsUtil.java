@@ -10,6 +10,7 @@ import org.chromium.base.ThreadUtils;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -59,6 +60,7 @@ public class BrowserExpressGetYouTubeDbCommentsUtil {
                 URL url = new URL(URL_BASE + "?pageUrl=" + encoded);
                 conn = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                         url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+                FeedSession.applyHeaders(conn);
                 conn.setRequestMethod("GET");
                 conn.setUseCaches(false);
                 conn.setRequestProperty("Content-Type", "application/json");
@@ -144,6 +146,7 @@ public class BrowserExpressGetYouTubeDbCommentsUtil {
                 URL url = new URL(REPLIES_URL_BASE + "?parentYoutubeId=" + encoded);
                 conn = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                         url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+                FeedSession.applyHeaders(conn);
                 conn.setRequestMethod("GET");
                 conn.setUseCaches(false);
                 conn.setRequestProperty("Content-Type", "application/json");

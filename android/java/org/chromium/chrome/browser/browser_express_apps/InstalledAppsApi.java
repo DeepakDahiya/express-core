@@ -14,6 +14,7 @@ import org.chromium.base.task.PostTask;
 import org.chromium.base.task.TaskTraits;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -81,6 +82,7 @@ final class InstalledAppsApi {
                         ChromiumNetworkAdapter.openConnection(
                                 new URL(ENDPOINT),
                                 NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+        FeedSession.applyHeaders(connection);
         try {
             connection.setRequestMethod(method);
             connection.setInstanceFollowRedirects(false);

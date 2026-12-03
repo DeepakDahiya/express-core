@@ -125,11 +125,21 @@ import java.util.Map;
 import java.util.Set;
 import android.os.SystemClock;
 import android.widget.PopupMenu;
+import android.widget.Toast;
 
 public class PostListAdapter extends RecyclerView.Adapter {
     private static final int VIEW_TYPE_HEADER = 0;
     private static final int VIEW_TYPE_POST = 1;
     private static final int VIEW_TYPE_FOOTER = 2;
+
+    /** Where a tap on a card took the reader, for PostHog's "Post Clicked On". */
+    private static final String OPEN_COMMENTS = "comments";
+
+    private static final String OPEN_VIDEO = "video";
+    private static final String OPEN_ARTICLE = "article";
+
+    /** The feed card's ⋯ menu, as PostHog's share surface. */
+    private static final String SURFACE_FEED = "feed";
 
     /** No row after the posts: the feed is between pages, or has ended. */
     public static final int FOOTER_NONE = 0;
@@ -180,16 +190,27 @@ public class PostListAdapter extends RecyclerView.Adapter {
      */
     private static final float MIN_IMPRESSION_VISIBLE_FRACTION = 0.5f;
 
-    /** A post is only reported as seen once it has been on screen this long in a feed session. */
-    private static final long MIN_IMPRESSION_MS = 1000;
+    /**
+     * A card counts as seen ({@code story_impression}) once it has been on screen this long; the
+     * event goes when that stretch ends, with the time it was on screen.
+     */
+    private static final long MIN_IMPRESSION_MS = 500;
 
     /**
-     * This showing of the feed, for {@link FeedEvents}. The new tab page builds a fresh adapter
-     * each time it is shown, so each visit is its own session.
+     * Cards already reported seen, by {@link #impressionKey}: once per card per feed page, however
+     * often the page is shown again or the card scrolls back into view. Process-wide, as the new
+     * tab page builds a fresh adapter each time it is shown.
      */
-    private final String mFeedSessionId = UUID.randomUUID().toString();
+    private static final Set<String> sImpressionsSent =
+            Collections.newSetFromMap(
+                    new java.util.LinkedHashMap<String, Boolean>() {
+                        @Override
+                        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                            return size() > 2000;
+                        }
+                    });
 
-    /** The time each post seen in this session has spent on screen, by post id. */
+    /** The time each card seen in this showing of the feed has spent on screen. */
     private final Map<String, Impression> mImpressions = new HashMap<>();
     /** Posts whose "new takes" callout was reported seen this session. */
     private final Set<String> mNewTakesShown = new HashSet<>();
@@ -199,21 +220,29 @@ public class PostListAdapter extends RecyclerView.Adapter {
     private int mPostsHidden;
     private long mVideoWatchMs;
 
-    /** A post's time on screen in this feed session. */
+    /** A card's time on screen in this showing of the feed. */
     private static final class Impression {
+        final String postId;
+        @Nullable final FeedSlot slot;
         final int position;
         /** {@link SystemClock#elapsedRealtime} when it last came on screen; -1 while off it. */
         long visibleSinceMs = -1;
-        /** On-screen time not yet handed to {@link FeedEvents}. */
-        long unreportedMs;
-        /** All its on-screen time in the session. */
+        /** All its on-screen time in this showing. */
         long totalMs;
-        /** Whether it has reached {@link #MIN_IMPRESSION_MS}, after which every stretch counts. */
+        /** Whether it has reached {@link #MIN_IMPRESSION_MS}. */
         boolean reported;
 
-        Impression(int position) {
+        Impression(String postId, @Nullable FeedSlot slot, int position) {
+            this.postId = postId;
+            this.slot = slot;
             this.position = position;
         }
+    }
+
+    /** One card in one feed page: the same post in a refreshed page is seen anew. */
+    private static String impressionKey(Post post) {
+        String requestId = post.getRequestId();
+        return (requestId != null ? requestId : "") + '|' + post.getId();
     }
 
     /**
@@ -348,9 +377,10 @@ public class PostListAdapter extends RecyclerView.Adapter {
         mVideoCheckHandler.removeCallbacks(mVideoCheckRunnable);
         mVideoCheckPending = false;
         mAudibleHolder = null;
-        // The feed is leaving the screen: what was on it stops being seen, and the session's
-        // events go out.
+        // The feed is leaving the screen: what was on it stops being seen, a "Not interested"
+        // can no longer be undone, and the events go out.
         endImpressions(Collections.emptySet());
+        FeedEvents.releaseAllHeld();
         FeedEvents.flushAsync("feed_left");
         reportFeedSession();
     }
@@ -502,7 +532,8 @@ public class PostListAdapter extends RecyclerView.Adapter {
                         < MIN_IMPRESSION_VISIBLE_FRACTION) {
                     continue;
                 }
-                onScreen.add(post.getId());
+                String key = impressionKey(post);
+                onScreen.add(key);
                 NewTakes newTakes = post.getNewTakes();
                 if (newTakes != null && mNewTakesShown.add(post.getId())) {
                     PostHogUtil.capture(
@@ -512,10 +543,11 @@ public class PostListAdapter extends RecyclerView.Adapter {
                             "count",
                             newTakes.count);
                 }
-                Impression impression = mImpressions.get(post.getId());
+                Impression impression = mImpressions.get(key);
                 if (impression == null) {
-                    impression = new Impression(getPostIndex(position));
-                    mImpressions.put(post.getId(), impression);
+                    impression =
+                            new Impression(post.getId(), post.getFeedSlot(), getPostIndex(position));
+                    mImpressions.put(key, impression);
                 }
                 if (impression.visibleSinceMs < 0) impression.visibleSinceMs = now;
             }
@@ -523,20 +555,22 @@ public class PostListAdapter extends RecyclerView.Adapter {
         endImpressions(onScreen);
     }
 
-    /** Stops the clock of every post on screen until now except {@code stillOnScreen}. */
+    /**
+     * Stops the clock of every card on screen until now except {@code stillOnScreen}, and reports
+     * each that has now been on screen for {@link #MIN_IMPRESSION_MS}, once per feed page.
+     */
     private void endImpressions(Set<String> stillOnScreen) {
         long now = SystemClock.elapsedRealtime();
         for (Map.Entry<String, Impression> entry : mImpressions.entrySet()) {
             Impression impression = entry.getValue();
             if (impression.visibleSinceMs < 0 || stillOnScreen.contains(entry.getKey())) continue;
-            impression.unreportedMs += now - impression.visibleSinceMs;
             impression.totalMs += now - impression.visibleSinceMs;
             impression.visibleSinceMs = -1;
-            if (!impression.reported && impression.unreportedMs < MIN_IMPRESSION_MS) continue;
+            if (impression.reported || impression.totalMs < MIN_IMPRESSION_MS) continue;
             impression.reported = true;
-            FeedEvents.recordImpression(
-                    entry.getKey(), mFeedSessionId, impression.position, impression.unreportedMs);
-            impression.unreportedMs = 0;
+            if (!sImpressionsSent.add(entry.getKey())) continue;
+            FeedEvents.recordStoryImpression(
+                    impression.postId, impression.slot, impression.totalMs);
         }
     }
 
@@ -616,6 +650,8 @@ public class PostListAdapter extends RecyclerView.Adapter {
             return;
         }
         PostHolder postHolder = (PostHolder) holder;
+        // The "Post hidden · Undo" row scrolled away: its "Not interested" stands.
+        postHolder.releaseHiddenIfShown();
         postHolder.releaseVideoOffScreen();
         if (mAudibleHolder == postHolder) {
             postHolder.applyAudioState(false);
@@ -738,6 +774,19 @@ public class PostListAdapter extends RecyclerView.Adapter {
         return -1;
     }
 
+    /**
+     * Moves the post with this id to {@code index} among the posts (0 = the first): the
+     * walkthrough brings its featured post up when it is further down than its scroll reaches.
+     * Must not be called from a layout or scroll callback, as it changes the adapter.
+     */
+    public void movePost(String postId, int index) {
+        int offset = getPostAdapterOffset();
+        int from = getAdapterPositionOfPost(postId) - offset;
+        if (from < 0 || index < 0 || index >= mPostList.size() || from == index) return;
+        mPostList.add(index, mPostList.remove(from));
+        notifyItemMoved(from + offset, index + offset);
+    }
+
     /** The card of the post with this id while it is on screen, else null. */
     public @Nullable View getPostCardView(String postId) {
         PostHolder holder = attachedHolderOf(postId);
@@ -752,6 +801,51 @@ public class PostListAdapter extends RecyclerView.Adapter {
         PostHolder holder = attachedHolderOf(postId);
         if (holder == null) return null;
         return holder.mMedia.getVisibility() == View.VISIBLE ? holder.mMedia : holder.mCard;
+    }
+
+    /**
+     * The post's video while it is on screen, for a post whose card has a video of its own; else
+     * null. A tap on it opens the video full screen ({@link #openPostVideo}), except on the
+     * reactions rail some posts lay over it ({@link #getPostMediaRail}).
+     */
+    public @Nullable View getPostVideoView(String postId) {
+        PostHolder holder = attachedHolderOf(postId);
+        if (holder == null || holder.tapVideoUrl() == null) return null;
+        return holder.mMedia.getVisibility() == View.VISIBLE ? holder.mMedia : null;
+    }
+
+    /** The reactions rail laid over the post's media while it shows there, else null. */
+    public @Nullable View getPostMediaRail(String postId) {
+        PostHolder holder = attachedHolderOf(postId);
+        return holder != null && holder.mMediaRail.getVisibility() == View.VISIBLE
+                ? holder.mMediaRail
+                : null;
+    }
+
+    /**
+     * Opens the post as a tap on its video does: the video full screen over the post's comments.
+     * Opens nothing and returns false when the post isn't on screen or has no video of its own.
+     */
+    public boolean openPostVideo(String postId) {
+        PostHolder holder = attachedHolderOf(postId);
+        String videoUrl = holder != null ? holder.tapVideoUrl() : null;
+        if (videoUrl == null) return false;
+        holder.openPost(videoUrl);
+        return true;
+    }
+
+    /**
+     * Takes the cards of every topic and hashtag the reader muted off the feed at once; the server
+     * leaves them out from the next page.
+     */
+    private void removeMutedPosts() {
+        for (int i = mPostList.size() - 1; i >= 0; i--) {
+            if (!FeedControls.isMuted(mPostList.get(i))) continue;
+            mPostList.remove(i);
+            notifyItemRemoved(i + getPostAdapterOffset());
+        }
+        // What is on screen, and playing, has changed.
+        scheduleVideoCheck();
     }
 
     private @Nullable PostHolder attachedHolderOf(String postId) {
@@ -792,13 +886,13 @@ public class PostListAdapter extends RecyclerView.Adapter {
         }
         int position = getAdapterPositionOfPost(postId);
         mPostsOpened++;
-        FeedEvents.recordOpen(post.getId(), mFeedSessionId, FeedEvents.OPEN_COMMENTS);
+        FeedSlot.noteOpenedFromFeed(post.getId(), post.getFeedSlot());
         PostHogUtil.capture(
                 PostHogEventKeys.POST_CLICKED_ON,
                 "post_id",
                 post.getId(),
                 "target",
-                FeedEvents.OPEN_COMMENTS,
+                OPEN_COMMENTS,
                 "position",
                 position < 0 ? -1 : getPostIndex(position));
         activity.showPostComments(post.getId(), sheetUsername(post), cardCaption(post),
@@ -1278,6 +1372,8 @@ public class PostListAdapter extends RecyclerView.Adapter {
         private final ImageView mAvatar;
         private final TextView mAuthor;
         private final TextView mTime;
+        /** "Because you watch Virat Kohli": why the reader's own feed shows the post. */
+        private final TextView mWhy;
         private final TextView mCaption;
 
         private final ConstraintLayout mMedia;
@@ -1333,7 +1429,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
         private boolean mMediaSizeKnown;
         /**
          * {@link SystemClock#elapsedRealtime} when the video last started playing, -1 while it
-         * isn't; each stretch of play is reported to {@link FeedEvents}.
+         * isn't; each stretch of play counts toward the feed session's watch time.
          */
         private long mWatchStartMs = -1;
         /** Whether the current stretch of play has sound. */
@@ -1355,6 +1451,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
             mAvatar = itemView.findViewById(R.id.post_author_avatar);
             mAuthor = itemView.findViewById(R.id.post_author_name);
             mTime = itemView.findViewById(R.id.post_time);
+            mWhy = itemView.findViewById(R.id.post_why);
             mCaption = itemView.findViewById(R.id.post_caption);
 
             mMedia = itemView.findViewById(R.id.post_media);
@@ -1419,9 +1516,6 @@ public class PostListAdapter extends RecyclerView.Adapter {
                     v -> {
                         if (mCaptionTruncated) {
                             expandCaption();
-                            if (mPost != null) {
-                                FeedEvents.recordExpand(mPost.getId(), mFeedSessionId);
-                            }
                         } else if (mCaptionExpanded) {
                             foldCaption();
                         } else {
@@ -1480,6 +1574,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
             if (hidden) return;
 
             bindHeader(post);
+            bindWhy(post.getWhy());
 
             String imageUrl = cardImageUrl(post);
             String videoUrl = cardVideoUrl(post);
@@ -1631,6 +1726,16 @@ public class PostListAdapter extends RecyclerView.Adapter {
             if (createdAt > 0) {
                 mTime.setText(formatAge(mCardContext, createdAt, System.currentTimeMillis()));
             }
+        }
+
+        /**
+         * The "why this post" line, shown only when the server sent one. In English the
+         * server's own text; in any other interface language one built from its kind and topic.
+         */
+        private void bindWhy(@Nullable Post.Why why) {
+            String text = why != null ? WhyLine.text(mCardContext, why) : null;
+            mWhy.setVisibility(text != null ? View.VISIBLE : View.GONE);
+            mWhy.setText(text);
         }
 
         private void bindCaption(String text) {
@@ -1837,14 +1942,9 @@ public class PostListAdapter extends RecyclerView.Adapter {
             long watchedMs = SystemClock.elapsedRealtime() - mWatchStartMs;
             mWatchStartMs = -1;
             if (mPost == null) return;
+            // For the feed session's PostHog summary. A post's own video isn't a take, so the
+            // feed events have nothing for it.
             mVideoWatchMs += watchedMs;
-            FeedEvents.recordVideoWatch(
-                    mPost.getId(),
-                    mFeedSessionId,
-                    FeedEvents.SURFACE_FEED,
-                    watchedMs,
-                    mWatchAudible ? watchedMs : 0,
-                    mPlayer != null ? mPlayer.getDuration() : 0);
         }
 
         /**
@@ -2032,10 +2132,10 @@ public class PostListAdapter extends RecyclerView.Adapter {
             // While the card says "12 new takes", a tap anywhere opens the stream at the first of
             // them, a video post's too, instead of the post's media or article.
             NewTakes newTakes = post.getNewTakes();
-            // The walkthrough's "Pick another post": the post the reader picks opens on its
-            // takes, where the walkthrough's video step runs.
+            // The walkthrough's "Pick another post": the post the reader picks opens as usual (a
+            // video post's video full screen over its takes), and the walkthrough's video step
+            // runs on the takes.
             boolean walkthroughPick = WalkthroughState.isPickingPost();
-            if (walkthroughPick) videoUrl = null;
             // A publisher's post may point straight at its article.
             if (newTakes == null
                     && !walkthroughPick
@@ -2043,7 +2143,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
                     && Boolean.TRUE.equals(post.getRedirect())) {
                 String url = urlOrNull(post.getUrl());
                 if (url != null) {
-                    reportOpen(post, FeedEvents.OPEN_ARTICLE);
+                    reportOpen(post, OPEN_ARTICLE);
                     TabUtils.openUrlInSameTab(url);
                     return;
                 }
@@ -2074,7 +2174,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
                 post.setNewTakes(null);
                 applyNewTakes(null);
             }
-            reportOpen(post, videoUrl != null ? FeedEvents.OPEN_VIDEO : FeedEvents.OPEN_COMMENTS);
+            reportOpen(post, videoUrl != null ? OPEN_VIDEO : OPEN_COMMENTS);
             if (walkthroughPick) WalkthroughState.onPostOpened("picked_post", post.getId());
             String username = sheetUsername(post);
             String caption = cardCaption(post);
@@ -2087,10 +2187,13 @@ public class PostListAdapter extends RecyclerView.Adapter {
             }
         }
 
-        /** The post was tapped through to {@code target} (a {@code FeedEvents.OPEN_*}). */
+        /** The post was tapped through to {@code target} (an {@code OPEN_*}). */
         private void reportOpen(Post post, String target) {
             mPostsOpened++;
-            FeedEvents.recordOpen(post.getId(), mFeedSessionId, target);
+            // The story's comments, when they close, report the feed slot they came from.
+            if (!OPEN_ARTICLE.equals(target)) {
+                FeedSlot.noteOpenedFromFeed(post.getId(), post.getFeedSlot());
+            }
             PostHogUtil.capture(
                     PostHogEventKeys.POST_CLICKED_ON,
                     "post_id",
@@ -2108,19 +2211,50 @@ public class PostListAdapter extends RecyclerView.Adapter {
         }
 
         private void showMenu(View anchor) {
+            final Post post = mPost;
+            if (post == null) return;
             final int share = 1;
             final int notInterested = 2;
+            final int muteTopic = 3;
+            final int muteHashtag = 4;
             PopupMenu menu = new PopupMenu(mCardContext, anchor);
-            if (mPost != null && ShareLinks.forPost(mPost.getId()) != null) {
+            if (ShareLinks.forPost(post.getId()) != null) {
                 menu.getMenu().add(0, share, 0, R.string.browser_express_video_viewer_share);
             }
             menu.getMenu().add(0, notInterested, 1, R.string.browser_express_post_not_interested);
+            // "Hide sports stories" and "Hide #IPLFinal", from the post's category and hashtag.
+            final String topic = post.getCategory();
+            if (topic != null) {
+                menu.getMenu()
+                        .add(
+                                0,
+                                muteTopic,
+                                2,
+                                mCardContext.getString(
+                                        R.string.browser_express_feed_mute_topic,
+                                        FeedControls.topicLabel(mCardContext, topic)));
+            }
+            final String hashtag = post.getHashtag();
+            if (FeedControls.normalizeHashtag(hashtag) != null) {
+                menu.getMenu()
+                        .add(
+                                0,
+                                muteHashtag,
+                                3,
+                                mCardContext.getString(
+                                        R.string.browser_express_feed_mute_hashtag, hashtag));
+            }
             menu.setOnMenuItemClickListener(
                     item -> {
-                        if (item.getItemId() == share) {
+                        int id = item.getItemId();
+                        if (id == share) {
                             sharePost();
-                        } else {
+                        } else if (id == notInterested) {
                             setHidden(true);
+                        } else if (id == muteTopic) {
+                            muteTopic(topic);
+                        } else if (id == muteHashtag) {
+                            muteHashtag(hashtag);
                         }
                         return true;
                     });
@@ -2128,32 +2262,36 @@ public class PostListAdapter extends RecyclerView.Adapter {
         }
 
         /**
-         * Shares the post's page on browser.express, which opens the post in the app for people
+         * Shares the post's page on the website (getugc.app), which opens the post in the app for people
          * who have it.
          */
         private void sharePost() {
             Post post = mPost;
             String link = post != null ? ShareLinks.forPost(post.getId()) : null;
             if (link == null) return;
-            FeedEvents.recordShare(post.getId(), FeedEvents.SURFACE_FEED);
             PostHogUtil.capture(
                     PostHogEventKeys.POST_SHARED,
                     "post_id",
                     post.getId(),
                     "surface",
-                    FeedEvents.SURFACE_FEED,
+                    SURFACE_FEED,
                     "position",
                     feedPosition());
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
             send.putExtra(Intent.EXTRA_TEXT, link);
-            mCardContext.startActivity(Intent.createChooser(send, null));
+            // The app the reader picks is the share event's channel.
+            mCardContext.startActivity(
+                    ShareChannel.chooser(
+                            mCardContext, send, null, post.getId(), null, post.getFeedSlot()));
         }
 
         /**
          * "Not interested" ({@code hidden}) or its undo. The post is left out of this device's
-         * feed from now on and the server hears of it; rebinding swaps the card for the "Post
-         * hidden" row or back, which also stops the card's video and voice.
+         * feed from now on; rebinding swaps the card for the "Post hidden" row or back, which also
+         * stops the card's video and voice. The server hides it for good, so it only hears of it
+         * once the undo is out of reach: the row scrolls away, the feed closes or the app goes to
+         * the background.
          */
         private void setHidden(boolean hidden) {
             Post post = mPost;
@@ -2161,12 +2299,13 @@ public class PostListAdapter extends RecyclerView.Adapter {
             if (post == null || position == RecyclerView.NO_POSITION) return;
             if (hidden) {
                 HiddenFeedPosts.hide(post.getId());
+                FeedEvents.holdNotInterested(post.getId(), post.getId(), post.getFeedSlot());
                 mPostsHidden++;
             } else {
                 HiddenFeedPosts.unhide(post.getId());
+                FeedEvents.cancelHeld(post.getId());
                 mPostsHidden--;
             }
-            FeedEvents.recordHide(post.getId(), mFeedSessionId, hidden);
             PostHogUtil.capture(
                     hidden ? PostHogEventKeys.POST_HIDDEN : PostHogEventKeys.POST_UNHIDDEN,
                     "post_id",
@@ -2176,6 +2315,40 @@ public class PostListAdapter extends RecyclerView.Adapter {
             notifyItemChanged(position);
             // The card's size changed: what else is on screen, and playing, may have too.
             scheduleVideoCheck();
+        }
+
+        /** Sends the "Not interested" of the hidden row this card shows, if it shows one. */
+        void releaseHiddenIfShown() {
+            if (mPost != null && mHiddenRow.getVisibility() == View.VISIBLE) {
+                FeedEvents.releaseHeld(mPost.getId());
+            }
+        }
+
+        /** "Hide sports stories": the server leaves the topic out from the next page on. */
+        private void muteTopic(String topic) {
+            FeedControls.setTopicMuted(topic, true, null);
+            PostHogUtil.capture(PostHogEventKeys.FEED_TOPIC_MUTED, "topic", topic);
+            removeMutedPosts();
+            Toast.makeText(
+                            mCardContext,
+                            mCardContext.getString(
+                                    R.string.browser_express_feed_muted_topic,
+                                    FeedControls.topicLabel(mCardContext, topic)),
+                            Toast.LENGTH_LONG)
+                    .show();
+        }
+
+        /** "Hide #IPLFinal". */
+        private void muteHashtag(String hashtag) {
+            FeedControls.setHashtagMuted(hashtag, true, null);
+            PostHogUtil.capture(PostHogEventKeys.FEED_HASHTAG_MUTED, "hashtag", hashtag);
+            removeMutedPosts();
+            Toast.makeText(
+                            mCardContext,
+                            mCardContext.getString(
+                                    R.string.browser_express_feed_muted_hashtag, hashtag),
+                            Toast.LENGTH_LONG)
+                    .show();
         }
 
         /** The video a tap on the card opens full screen, or null when it has none. */

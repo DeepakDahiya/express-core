@@ -627,6 +627,25 @@ public class Comment{
         newSeen = true;
     }
 
+    /**
+     * The takes response that served this take ({@code requestId}) and its index in the story's
+     * takes, for the events about it (browser-express-node docs/feed-events.md). Transient: only
+     * what the server just served carries one.
+     */
+    private transient String servedRequestId;
+
+    private transient int servedPosition = -1;
+
+    public void setServedIn(String requestId, int position) {
+        this.servedRequestId = requestId;
+        this.servedPosition = position;
+    }
+
+    /** Where the takes response served this take, or null (posted here, or an older server). */
+    public @Nullable org.chromium.chrome.browser.ntp.FeedSlot getFeedSlot() {
+        return org.chromium.chrome.browser.ntp.FeedSlot.of(servedRequestId, servedPosition);
+    }
+
     public boolean isPagerExpanded() {
         return pagerExpanded;
     }

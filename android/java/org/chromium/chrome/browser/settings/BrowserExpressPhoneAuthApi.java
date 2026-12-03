@@ -19,6 +19,7 @@ import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -144,6 +145,7 @@ final class BrowserExpressPhoneAuthApi {
             connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     new URL(BASE_URL + path),
                     NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(connection);
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
             connection.setReadTimeout(READ_TIMEOUT_MS);
             connection.setDoOutput(true);

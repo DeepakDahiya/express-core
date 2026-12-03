@@ -40,6 +40,7 @@ public class TutorialVideoUtil {
             try {
                 URL url = new URL(API_URL);
                 conn = (HttpURLConnection) url.openConnection();
+                FeedSession.applyHeaders(conn);
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(10000);

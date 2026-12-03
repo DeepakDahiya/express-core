@@ -56,9 +56,10 @@ public class BrowserExpressGetPostsUtil {
     public interface GetPostsCallback {
         /**
          * One page of the feed. {@code nextCursor} asks for the page after it; null after the last
-         * page, and from servers that predate paging.
+         * page, and from servers that predate paging. {@code servedCount} is how many posts the
+         * server sent, malformed ones included: the next page's positions start after them.
          */
-        void getPostsSuccessful(List<Post> posts, @Nullable String nextCursor);
+        void getPostsSuccessful(List<Post> posts, @Nullable String nextCursor, int servedCount);
 
         void getPostsFailed(String error);
     }
@@ -71,6 +72,7 @@ public class BrowserExpressGetPostsUtil {
         private int mPerPage;
         private List<Post> mPosts;
         @Nullable private String mNextCursor;
+        private int mServedCount;
         private String mAccessToken;
 
         /**
@@ -88,9 +90,10 @@ public class BrowserExpressGetPostsUtil {
             mAccessToken = accessToken;
         }
 
-        public void setPosts(List<Post> posts, @Nullable String nextCursor) {
+        public void setPosts(List<Post> posts, @Nullable String nextCursor, int servedCount) {
             mPosts = posts;
             mNextCursor = nextCursor;
+            mServedCount = servedCount;
         }
 
         public void setGetPostsSuccessStatus(Boolean status){
@@ -112,7 +115,7 @@ public class BrowserExpressGetPostsUtil {
             assert ThreadUtils.runningOnUiThread();
             if (isCancelled()) return;
             if(getPostsStatus){
-                mCallback.getPostsSuccessful(mPosts, mNextCursor);
+                mCallback.getPostsSuccessful(mPosts, mNextCursor, mServedCount);
             }else{
                 mCallback.getPostsFailed(mErrorMessage);
             }
@@ -141,6 +144,8 @@ public class BrowserExpressGetPostsUtil {
                 urlConnection.setRequestProperty ("Authorization", accessToken);
             }
             urlConnection.setRequestProperty("Content-Type", "application/json");
+            // The device and session the server ranks and logs this page for (feed-events.md).
+            FeedSession.applyHeaders(urlConnection);
             urlConnection.connect();
 
             int HttpResult = urlConnection.getResponseCode();
@@ -156,13 +161,19 @@ public class BrowserExpressGetPostsUtil {
                 if(responseObject.getBoolean("success")){
                     task.setGetPostsSuccessStatus(true);
                     JSONArray postsArray = responseObject.getJSONArray("posts");
+                    // Every event about a post sends back the response that served it.
+                    String requestId = responseObject.isNull("requestId")
+                            ? null
+                            : responseObject.optString("requestId", null);
                     List<Post> posts = new ArrayList<Post>();
                     Log.e("BE_GET_POST", "2");
                     for (int i = 0; i < postsArray.length(); i++) {
                         JSONObject post = postsArray.optJSONObject(i);
                         if (post == null) continue;
                         try {
-                            posts.add(parsePost(post));
+                            Post parsed = parsePost(post);
+                            parsed.setServedIn(requestId, i);
+                            posts.add(parsed);
                         } catch (JSONException e) {
                             // One malformed post must not cost the reader the whole feed.
                             Log.e(TAG, "Skipping post " + post.optString("_id") + ": " + e.getMessage());
@@ -183,7 +194,9 @@ public class BrowserExpressGetPostsUtil {
                                     ? null
                                     : responseObject.optString("nextCursor", null);
                     task.setPosts(
-                            posts, nextCursor == null || nextCursor.isEmpty() ? null : nextCursor);
+                            posts,
+                            nextCursor == null || nextCursor.isEmpty() ? null : nextCursor,
+                            postsArray.length());
                 }else{
                     task.setGetPostsSuccessStatus(false);
                     task.setErrorMessage(responseObject.getString("error"));
@@ -319,8 +332,8 @@ public class BrowserExpressGetPostsUtil {
 
     /**
      * The fields the feed card needs beyond the original post shape, all optional: the publish
-     * time, the post's reactions (summed over its top-level comments), its hashtag and a voice
-     * post's audio.
+     * time, the post's reactions (summed over its top-level comments), its hashtag and category,
+     * and a voice post's audio.
      */
     private static void readCardFields(JSONObject post, JSONObject subPost, Post target) {
         long createdAtMs = subPost != null ? subPost.optLong("createdAt", 0) : 0;
@@ -331,8 +344,13 @@ public class BrowserExpressGetPostsUtil {
                 Math.max(0, post.optInt("reactionCount", 0)),
                 ReactionMix.topEmoji(post.optJSONArray("reactions")));
         target.setHashtag(BrowserExpressGetCommentsUtil.hashtagOf(post, "hashtag"));
+        // The walkthrough features a world news post when the feed has one.
+        String category = post.isNull("category") ? "" : post.optString("category", "").trim();
+        target.setCategory(category.isEmpty() ? null : category.toLowerCase(Locale.ROOT));
         // Signed-in readers only, and only for posts with enough takes since their last open.
         target.setNewTakes(NewTakes.fromJson(post.optJSONObject("newTakes")));
+        // "Why this post": only on posts the reader's own ranked feed placed.
+        target.setWhy(parseWhy(post.optJSONObject("why")));
 
         // No server writer sends audio yet; a voice post will carry it on its media, or on the
         // post itself for admin-written posts.
@@ -344,6 +362,16 @@ public class BrowserExpressGetPostsUtil {
             durationMs = post.optLong("audioDurationMs", 0);
         }
         target.setAudio(audioUrl, Math.max(0, durationMs));
+    }
+
+    /** A post's "why this post" line, or null when it has none or no text. */
+    private static @Nullable Post.Why parseWhy(@Nullable JSONObject why) {
+        if (why == null) return null;
+        String text = why.isNull("text") ? "" : why.optString("text", "").trim();
+        String kind = why.isNull("kind") ? "" : why.optString("kind", "").trim();
+        String topic = why.isNull("topic") ? "" : why.optString("topic", "").trim();
+        if (text.isEmpty()) return null;
+        return new Post.Why(kind, topic.isEmpty() ? null : topic, text);
     }
 
     /** {@code key} as a URL, or null when it is missing, empty or the string "null". */

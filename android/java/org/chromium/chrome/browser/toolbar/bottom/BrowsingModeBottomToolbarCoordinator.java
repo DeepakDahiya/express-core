@@ -244,7 +244,7 @@ public class BrowsingModeBottomToolbarCoordinator {
                 mCommentsButton.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
                 try {
                     BraveActivity activity = BraveActivity.getBraveActivity();
-                    // Which site's comments, by its domain only; nothing about incognito tabs.
+                    // Which page's comments (see PostHogUtil.pageProperties); nothing about incognito tabs.
                     Tab tab = activity.getActivityTab();
                     if (tab != null && !tab.isIncognito()) {
                         JSONObject payload = PostHogUtil.pageProperties(tab.getUrl());
@@ -1513,7 +1513,7 @@ public class BrowsingModeBottomToolbarCoordinator {
         PostHogUtil.capture(eventKey, extraProps);
     }
 
-    /** A web page shown in a regular tab, by its domain (and search terms on a results page). */
+    /** A web page shown in a regular tab: its address, domain and any search terms. */
     private void firePageVisitedPostHog(Tab tab) {
         if (tab == null || tab.getUrl() == null || tab.isIncognito()) return;
         String spec = tab.getUrl().getSpec();

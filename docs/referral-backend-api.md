@@ -15,7 +15,7 @@ Close the gap left by Google Play's Install Referrer API. The Android app alread
 
 | Endpoint | Status | Caller | Purpose |
 |----------|--------|--------|---------|
-| `POST /v1/referral/click` | **NEW** | Landing page (browser.express/refer) | Stores a click fingerprint for ~30 min |
+| `POST /v1/referral/click` | **NEW** | Landing page (www.getugc.app/refer) | Stores a click fingerprint for ~30 min |
 | `POST /v1/referral/fingerprint-match` | **NEW** | Android app on first launch | Looks up the click by fingerprint, returns referral code |
 | `POST /v1/referral/track` | **MODIFIED** | Android app | Add a new optional `source` field |
 | `GET /v1/referral/code` | unchanged | Android app | Returns the current user's own referral code |
@@ -32,7 +32,7 @@ Fixes for "referrals not counted" / "my count went down":
 
 ## 3. `POST /v1/referral/click` (NEW)
 
-Called by the landing page when a friend clicks `https://browser.express/refer?code=XXX`. Stores the fingerprint so the Android app can recover the code post-install if Play Store loses the referrer.
+Called by the landing page when a friend clicks `https://www.getugc.app/refer?code=XXX`. Stores the fingerprint so the Android app can recover the code post-install if Play Store loses the referrer.
 
 ### Request
 
@@ -231,7 +231,7 @@ The app sends one of:
 | Value | Meaning |
 |-------|---------|
 | `install_referrer` | Captured via Google Play Install Referrer API. The intended primary path. |
-| `deep_link` | Captured via VIEW intent on `browser.express/refer` (App Link verified, app already installed) |
+| `deep_link` | Captured via VIEW intent on `www.getugc.app/refer` (App Link verified, app already installed) |
 | `fingerprint` | Recovered via `/v1/referral/fingerprint-match` after Install Referrer failed |
 | `clipboard` | Last-resort recovery via `express-ref:CODE` clipboard token |
 | `debug` | A tester used the debug-pref override (treat as test data, do not count) |

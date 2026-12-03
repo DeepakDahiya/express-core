@@ -8,6 +8,7 @@ package org.chromium.chrome.browser.browser_express_comments;
 import org.chromium.base.Log;
 import org.chromium.base.ThreadUtils;
 import org.chromium.base.task.AsyncTask;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -475,6 +476,7 @@ public class YouTubeCommentsUtil {
         try {
             URL url = new URL(urlString);
             conn = (HttpURLConnection) url.openConnection();
+            FeedSession.applyHeaders(conn);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
             conn.setConnectTimeout(10_000);

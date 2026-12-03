@@ -14,6 +14,7 @@ import org.chromium.chrome.browser.referral.ReferralHelper;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,19 +23,25 @@ import java.util.regex.Pattern;
 
 /**
  * The links a shared take or post travels as (browser-express-node docs/share-links-android.md).
- * {@code https://www.browser.express/t/<postId>?take=<commentId>&by=<userId>} opens an app-like
- * web page for people without the app, and the post in the app for people with it. That page's
+ * {@code https://www.getugc.app/t/<postId>?take=<commentId>&by=<userId>} opens an app-like web
+ * page for people without the app, and the post in the app for people with it. That page's
  * install buttons carry a Play install referrer, {@code source=share&post=…&take=…&by=…}, so a
  * fresh install opens on the same take.
  */
 public final class ShareLinks {
     /**
-     * The host links are made on. browser.express redirects here (308), and Android doesn't follow
-     * a redirect when it verifies App Links, so links on the bare host would never open the app.
+     * The host links are made on, the website's. getugc.app redirects here (308), and Android
+     * doesn't follow a redirect when it verifies App Links, so links on the bare host would never
+     * open the app.
      */
-    static final String HOST = "www.browser.express";
+    public static final String HOST = "www.getugc.app";
 
-    private static final String APEX_HOST = "browser.express";
+    /**
+     * Every host the website's links arrive on. The site used to be browser.express, which still
+     * serves the same pages, and links already shared on it must keep opening in the app.
+     */
+    private static final List<String> WEBSITE_HOSTS =
+            Arrays.asList(HOST, "getugc.app", "www.browser.express", "browser.express");
     private static final Pattern ID = Pattern.compile("[0-9a-fA-F]{24}");
 
     /** What a share link points at. */
@@ -56,6 +63,11 @@ public final class ShareLinks {
     }
 
     private ShareLinks() {}
+
+    /** Whether {@code host} is the website's, current or old, in any case. */
+    public static boolean isWebsiteHost(@Nullable String host) {
+        return host != null && WEBSITE_HOSTS.contains(host.toLowerCase(Locale.ROOT));
+    }
 
     /** Whether {@code value} is a Mongo id, the only kind of id the links carry. */
     public static boolean isId(@Nullable String value) {
@@ -85,17 +97,14 @@ public final class ShareLinks {
     }
 
     /**
-     * The take or post a browser.express {@code /t/<postId>} or old {@code /view?id=<takeId>} link
-     * points at, on either host; null for any other URL.
+     * The take or post a website {@code /t/<postId>} or old {@code /view?id=<takeId>} link points
+     * at, on any of the website's hosts; null for any other URL.
      */
     public static @Nullable Target parse(@Nullable Uri uri) {
         if (uri == null || !uri.isHierarchical()) return null;
         String scheme = uri.getScheme();
         if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return null;
-        String host = uri.getHost();
-        if (host == null) return null;
-        host = host.toLowerCase(Locale.ROOT);
-        if (!HOST.equals(host) && !APEX_HOST.equals(host)) return null;
+        if (!isWebsiteHost(uri.getHost())) return null;
 
         try {
             List<String> path = uri.getPathSegments();

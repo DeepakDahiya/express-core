@@ -48,7 +48,8 @@ import java.util.List;
  *   <li>Search: the screen dims except the search bar; "The Internet, Upgraded".
  *   <li>Scroll: the feed scrolls itself until the featured post sits fully in view.
  *   <li>Post: the screen dims except that post; "The Best User Reactions". "Dive in" opens its
- *       stream, where {@link WalkthroughReel} takes over.
+ *       stream, where {@link WalkthroughReel} takes over. A tap on its video opens the video full
+ *       screen over the stream, as usual, and WalkthroughReel takes over once it is swiped away.
  * </ol>
  *
  * The prompts take every touch while they show; nothing under them responds. For a prompt's first
@@ -83,6 +84,14 @@ public final class WalkthroughHome {
     private static final long PICK_WAIT_MS = 1200;
     /** How long a resumed step 3 may wait for it. */
     private static final long RESUME_PICK_WAIT_MS = 2500;
+    /**
+     * Step 2's scroll is made for a featured post among the first few. One further down than this
+     * (a world news post can be anywhere on the feed's first page) is moved up to the first slot
+     * below the screen, the third at the earliest, so the scroll is short and nothing on screen
+     * moves.
+     */
+    private static final int FARTHEST_FEATURED_INDEX = 5;
+    private static final int NEAREST_MOVED_INDEX = 2;
     private static final float POST_BOTTOM_GAP_DP = 24f;
     private static final float CARD_GAP_DP = 14f;
 
@@ -99,6 +108,8 @@ public final class WalkthroughHome {
     private @Nullable WalkthroughOverlay mOverlay;
     private @Nullable FeaturedPostPicker mPicker;
     private @Nullable String mFeaturedId;
+    /** The featured post's category (world, sports, ...), for the logs and step 3's event. */
+    private @Nullable String mFeaturedCategory;
     /** Repeating or delayed effects of the step showing, stopped together. */
     private final List<ValueAnimator> mAnimators = new ArrayList<>();
     private @Nullable WalkthroughShapes.PulseRingView mRing;
@@ -403,7 +414,7 @@ public final class WalkthroughHome {
                 pause();
                 return;
             }
-            mFeaturedId = post.getId();
+            feature(post);
             long waited = SystemClock.elapsedRealtime() - startedAt;
             long scrollAt = Math.max(0, WalkthroughMotion.S2_SCROLL_START - waited);
             mHandler.postDelayed(() -> scrollToFeatured(true), scrollAt);
@@ -415,6 +426,26 @@ public final class WalkthroughHome {
             }, Math.max(scrollAt + WalkthroughMotion.S2_SCROLL_MS,
                     WalkthroughMotion.S2_TOTAL_MS - waited));
         });
+    }
+
+    /** {@code post} is the one steps 2 and 3 feature, brought up the feed if it is far down. */
+    private void feature(Post post) {
+        mFeaturedId = post.getId();
+        mFeaturedCategory = post.getCategory();
+        int offset = mAdapter.getPostAdapterOffset();
+        int index = mAdapter.getAdapterPositionOfPost(mFeaturedId) - offset;
+        Log.i(TAG, "Featured post %s, category %s, post %d of the feed", mFeaturedId,
+                mFeaturedCategory, index + 1);
+        if (index <= FARTHEST_FEATURED_INDEX
+                || !(mList.getLayoutManager() instanceof LinearLayoutManager)) {
+            return;
+        }
+        int lastShown = ((LinearLayoutManager) mList.getLayoutManager())
+                                .findLastVisibleItemPosition() - offset;
+        int to = Math.max(NEAREST_MOVED_INDEX, lastShown + 1);
+        if (to >= index) return;
+        mAdapter.movePost(mFeaturedId, to);
+        Log.i(TAG, "Featured post moved up to post %d", to + 1);
     }
 
     /** Gives the Home back while step 2 waits for a feed that failed or is taking too long. */
@@ -551,7 +582,7 @@ public final class WalkthroughHome {
                 pause();
                 return;
             }
-            mFeaturedId = post.getId();
+            feature(post);
             placeFeaturedThenShow();
         });
     }
@@ -585,7 +616,8 @@ public final class WalkthroughHome {
         overlay.clearTouchTargets();
         mTouchLock.hold(overlay, WalkthroughMotion.STEP_TOUCH_LOCK_MS);
         PostHogUtil.capture(PostHogEventKeys.WALKTHROUGH_STEP_SHOWN, "step",
-                WalkthroughState.STEP_POST);
+                WalkthroughState.STEP_POST, "post_id", mFeaturedId, "category",
+                mFeaturedCategory == null ? "" : mFeaturedCategory);
         float radius = dp(4);
 
         WalkthroughShapes.SpotlightView dim = new WalkthroughShapes.SpotlightView(mContext);
@@ -636,6 +668,15 @@ public final class WalkthroughHome {
         view.findViewById(R.id.walkthrough_primary).setOnClickListener(v -> diveIn("dive_in"));
         view.findViewById(R.id.walkthrough_card).setOnClickListener(v -> diveIn("card"));
         view.findViewById(R.id.walkthrough_secondary).setOnClickListener(v -> pickAnother());
+        // A tap on the post's video opens it full screen, as it does any other time; the rest of
+        // the post (the reactions rail laid over the video included) opens its stream. The first
+        // zone a tap is in decides.
+        RectF video = overlay.rectOf(mAdapter.getPostVideoView(mFeaturedId));
+        if (video != null) {
+            RectF rail = overlay.rectOf(mAdapter.getPostMediaRail(mFeaturedId));
+            if (rail != null) overlay.addTapZone(rail, () -> diveIn("post"));
+            overlay.addTapZone(video, () -> diveIn("video"));
+        }
         overlay.addTapZone(hole, () -> diveIn("post"));
 
         announce(view.findViewById(R.id.walkthrough_card),
@@ -672,13 +713,19 @@ public final class WalkthroughHome {
                 });
     }
 
-    /** "Dive in", the card or the post: its stream opens, and step 4 runs there. */
+    /**
+     * "Dive in", the card or the post: its stream opens, and step 4 runs there. A tap on the
+     * post's video ({@code how} "video") opens the video full screen over the stream, as usual;
+     * step 4 waits under it (WalkthroughReel holds off while a reel is covered) and runs once the
+     * reader swipes the video away onto the comments.
+     */
     private void diveIn(String how) {
         String postId = mFeaturedId;
         if (!mRunning || postId == null) return;
         WalkthroughState.onPostOpened(how, postId);
         mRunning = false;
         removeOverlay();
+        if ("video".equals(how) && mAdapter.openPostVideo(postId)) return;
         mAdapter.openPostStream(postId);
     }
 

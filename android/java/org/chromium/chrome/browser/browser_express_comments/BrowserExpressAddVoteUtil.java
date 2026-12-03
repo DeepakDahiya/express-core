@@ -25,6 +25,7 @@ import org.chromium.net.NetworkTrafficAnnotationTag;
 
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.chrome.browser.browser_express_generate_username.BrowserExpressGenerateUsernameBottomSheetFragment;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -105,6 +106,7 @@ public class BrowserExpressAddVoteUtil {
             URL url = new URL(ADD_COMMENT_VOTE_BASE_URL + "/" + commentId + "/vote" + searchQuery);
             urlConnection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(urlConnection);
             urlConnection.setDoOutput(true);
             urlConnection.setRequestMethod("PATCH");
             urlConnection.setUseCaches(false);

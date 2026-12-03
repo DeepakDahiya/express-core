@@ -17,6 +17,7 @@ import org.chromium.base.Log;
 import org.chromium.base.shared_preferences.SharedPreferencesManager;
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.url.GURL;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -296,6 +297,7 @@ public final class ReferralUsageTracker {
 
             URL url = new URL(USAGE_URL);
             conn = (HttpURLConnection) url.openConnection();
+            FeedSession.applyHeaders(conn);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Authorization", "Bearer " + accessToken);

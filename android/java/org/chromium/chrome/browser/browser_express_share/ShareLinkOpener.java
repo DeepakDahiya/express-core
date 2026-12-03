@@ -32,6 +32,7 @@ import org.chromium.chrome.R;
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.chrome.browser.app.helpers.ProfileAvatar;
 import org.chromium.chrome.browser.browser_express_comments.SourceChip;
+import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.chrome.browser.settings.BrowserExpressGuestLogin;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
@@ -167,6 +168,10 @@ public final class ShareLinkOpener {
     }
 
     private static void open(BraveActivity activity, ShareLinks.Target target, String via) {
+        // A link from outside the app brought it to the front (session_start's entry point).
+        if (VIA_APP_LINK.equals(via) || VIA_INSTALL_REFERRER.equals(via)) {
+            FeedSession.noteEntryPoint(FeedSession.ENTRY_SHARE_LINK);
+        }
         if (!hasSession()) {
             // Sign-in comes first; the new tab page underneath starts it.
             savePending(target, via);
@@ -317,6 +322,7 @@ public final class ShareLinkOpener {
                             ChromiumNetworkAdapter.openConnection(
                                     new URL(url.build().toString()),
                                     NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(connection);
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
             int status = connection.getResponseCode();

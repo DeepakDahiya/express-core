@@ -144,6 +144,61 @@ final class WalkthroughMotion {
                 .withLayer();
     }
 
+    /** CSS ease-in-out across one keyframe segment of a 0–1 timeline. */
+    static float segment(float t, float from, float to) {
+        float k = Math.max(0f, Math.min(1f, (t - from) / (to - from)));
+        return CSS_EASE_IN_OUT.getInterpolation(k);
+    }
+
+    /**
+     * The swipe nudge's lift (wkPeek) {@code t} of the way through one cycle: up {@code lift} by
+     * 22%, {@code overshoot} past rest by 34%, settled by 42%. Negative is up.
+     */
+    static float nudgeLift(float t, float lift, float overshoot) {
+        if (t < 0.22f) return -lift * segment(t, 0f, 0.22f);
+        if (t < 0.34f) return -lift + (lift + overshoot) * segment(t, 0.22f, 0.34f);
+        if (t < 0.42f) return overshoot * (1f - segment(t, 0.34f, 0.42f));
+        return 0f;
+    }
+
+    /**
+     * The nudge's ghost finger and its trail (wkSwipeDot / wkTrail) {@code t} of the way through
+     * one cycle: the finger swipes {@code travelPx} up with the lift, then drifts {@code driftPx}
+     * further as it fades.
+     */
+    static void nudgeFinger(View finger, View trail, float t, float travelPx, float driftPx) {
+        float alpha;
+        float dy;
+        float scale;
+        if (t < 0.05f) {
+            float k = segment(t, 0f, 0.05f);
+            alpha = 0.95f * k;
+            dy = 0f;
+            scale = 0.9f + 0.1f * k;
+        } else if (t < 0.22f) {
+            alpha = 0.95f;
+            dy = -travelPx * segment(t, 0.05f, 0.22f);
+            scale = 1f;
+        } else if (t < 0.32f) {
+            float k = segment(t, 0.22f, 0.32f);
+            alpha = 0.95f * (1f - k);
+            dy = -travelPx - driftPx * k;
+            scale = 1f - 0.1f * k;
+        } else {
+            alpha = 0f;
+            dy = -travelPx - driftPx;
+            scale = 0.9f;
+        }
+        finger.setAlpha(alpha);
+        finger.setTranslationY(dy);
+        finger.setScaleX(scale);
+        finger.setScaleY(scale);
+        float trailScale = t <= 0.05f ? 0f : (t < 0.22f ? segment(t, 0.05f, 0.22f) : 1f);
+        float trailAlpha = t < 0.22f ? 1f : (t < 0.34f ? 1f - segment(t, 0.22f, 0.34f) : 0f);
+        trail.setScaleY(trailScale);
+        trail.setAlpha(trailAlpha);
+    }
+
     /** Fades {@code view} out, then runs {@code then} (if any). */
     static void fadeOut(View view, long durationMs, @Nullable Runnable then) {
         view.animate().cancel();

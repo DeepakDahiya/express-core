@@ -61,4 +61,10 @@ public interface CommentActionHost {
     FragmentManager getChildFragmentManager();
 
     boolean isAdded();
+
+    /**
+     * The reader is not interested in {@code take}, one of the story's own takes: the server hears
+     * of it and the take leaves the stream.
+     */
+    default void notInterestedInTake(Comment take) {}
 }

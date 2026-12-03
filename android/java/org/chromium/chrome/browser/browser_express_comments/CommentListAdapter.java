@@ -97,7 +97,10 @@ import android.text.style.ForegroundColorSpan;
 import android.widget.PopupMenu;
 import android.widget.SeekBar;
 import org.chromium.chrome.browser.browser_express_share.ShareLinks;
+import org.chromium.chrome.browser.ntp.FeedEvents;
 import org.chromium.chrome.browser.ntp.PostListAdapter;
+import org.chromium.chrome.browser.ntp.ShareChannel;
+import org.chromium.chrome.browser.ntp.TakeViews;
 import org.chromium.chrome.browser.util.TabUtils;
 
 public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.CommentHolder> {
@@ -304,6 +307,8 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
         CardView commentMediaCard;
         PlayerView commentVideo;
         ExoPlayer player;
+        /** The take {@link #player} plays, for TakeViews. */
+        @Nullable private String mPlayerTakeId;
         ImageView playPauseIcon;
         ProgressBar videoProgressBar;
         private Context context;
@@ -557,6 +562,7 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
 
             if (player != null) {
                 GlobalVideoPlaybackManager.getInstance().finishReelLoad(this);
+                reportTakeStopped();
                 player.stop();
                 player.release();
                 player = null;
@@ -925,7 +931,17 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
                         pinnedIntents.add(whatsAppStatus);
                     }
 
-                    Intent chooser = Intent.createChooser(sharingIntent, "Share via");
+                    // The app the reader picks is the share event's channel. A reply is shared
+                    // as its story; a story's own take as that take.
+                    String sharedPostId = comment.getPostParent();
+                    if (!ShareLinks.isId(sharedPostId) && mParentFragment != null) {
+                        sharedPostId = mParentFragment.sharePostId();
+                    }
+                    Intent chooser = sharedPostId != null
+                            ? ShareChannel.chooser(activity, sharingIntent, "Share via",
+                                    sharedPostId, mIsReplyAdapter ? null : comment.getId(),
+                                    mIsReplyAdapter ? null : comment.getFeedSlot())
+                            : Intent.createChooser(sharingIntent, "Share via");
                     if (!pinnedIntents.isEmpty()) {
                         chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, pinnedIntents.toArray(new Intent[0]));
                     }
@@ -1198,13 +1214,17 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
             itemView.invalidate();
         }
 
-        /** The ⋮ menu: reply, share (unless the rail has its own button) and copy. */
+        /**
+         * The ⋮ menu: reply, share (unless the rail has its own button), copy, and on a story's
+         * take "Not interested".
+         */
         private void showOverflowMenu(Comment comment) {
             if (mMoreButton == null) return;
             PopupMenu menu = new PopupMenu(context, mMoreButton);
             final int reply = 1;
             final int share = 2;
             final int copy = 3;
+            final int notInterested = 4;
             if (mReplyButton.getVisibility() == View.VISIBLE) {
                 menu.getMenu().add(0, reply, 0, R.string.browser_express_comment_reply);
             }
@@ -1214,9 +1234,20 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
             if (comment.getContent() != null && !comment.getContent().trim().isEmpty()) {
                 menu.getMenu().add(0, copy, 2, R.string.browser_express_comment_menu_copy);
             }
+            // A story's own takes, not replies, a web page's comments or the reader's own.
+            boolean storyTake = !mIsReplyAdapter
+                    && mParentFragment != null
+                    && mParentFragment.sharePostId() != null
+                    && FeedEvents.isObjectId(comment.getId())
+                    && !comment.isOutgoing();
+            if (storyTake) {
+                menu.getMenu().add(0, notInterested, 3, R.string.browser_express_post_not_interested);
+            }
             menu.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == reply) {
                     mReplyButton.performClick();
+                } else if (item.getItemId() == notInterested) {
+                    mParentFragment.notInterestedInTake(comment);
                 } else if (item.getItemId() == share) {
                     shareComment(comment);
                 } else if (item.getItemId() == copy) {
@@ -1265,6 +1296,22 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
 
         public boolean hasVideo() {
             return mHasVideo && mIsVideoInitialized && player != null;
+        }
+
+        /** Tells TakeViews the take's video started or stopped playing, with or without sound. */
+        private void reportTakePlaying(@Nullable String takeId, boolean isPlaying) {
+            if (takeId == null) return;
+            ExoPlayer current = player;
+            boolean sound = current != null && current.getVolume() > 0f;
+            long length = current != null ? current.getDuration() : 0;
+            if (length == androidx.media3.common.C.TIME_UNSET) length = 0;
+            TakeViews.playing(takeId, isPlaying, sound, length);
+        }
+
+        /** The player is going: its take's video stops playing, whatever the player says. */
+        private void reportTakeStopped() {
+            if (mPlayerTakeId != null) TakeViews.playing(mPlayerTakeId, false, false, 0);
+            mPlayerTakeId = null;
         }
 
         // ---------------------------------------------------------------------------------
@@ -1558,10 +1605,15 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
             if (mFastForward != null) mFastForward.cancel();
             if (player != null) {
                 GlobalVideoPlaybackManager.getInstance().finishReelLoad(this);
+                reportTakeStopped();
                 player.stop();
                 player.release();
             }
             mPlayerPrepared = false;
+            // The take this player plays, for its take_view (TakeViews); fixed for the player's
+            // life, as the row may be bound to another take before the player goes.
+            final String takeId = mBoundComment != null ? mBoundComment.getId() : null;
+            mPlayerTakeId = takeId;
 
             // Reads through the shared media disk cache: a reel swiped back to, or an inline
             // card scrolled past twice, replays from local bytes instead of re-streaming from
@@ -1604,6 +1656,23 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
                     }
                 }
 
+                // Time actually playing: pauses, buffering and the background don't count.
+                @Override
+                public void onIsPlayingChanged(boolean isPlaying) {
+                    reportTakePlaying(takeId, isPlaying);
+                }
+
+                // A loop past the end: the video plays on repeat.
+                @Override
+                public void onPositionDiscontinuity(
+                        @NonNull Player.PositionInfo oldPosition,
+                        @NonNull Player.PositionInfo newPosition,
+                        int reason) {
+                    if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                        TakeViews.looped(takeId);
+                    }
+                }
+
                 @Override
                 public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
                     GlobalVideoPlaybackManager.getInstance().finishReelLoad(CommentHolder.this);
@@ -1620,6 +1689,8 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
                             player.setVolume(1f);
                             muteButton.setImageResource(R.drawable.volume_on);
                         }
+                        // Sound turned on mid-play counts as played with sound.
+                        if (player.isPlaying()) reportTakePlaying(takeId, true);
                     }
                 });
             }
@@ -1681,6 +1752,7 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
             // Whether it was loading ahead or waiting its turn, the reels behind it go on.
             GlobalVideoPlaybackManager.getInstance().finishReelLoad(this);
             if (player != null) {
+                reportTakeStopped();
                 player.stop();
                 player.release();
                 player = null;

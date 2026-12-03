@@ -13,6 +13,7 @@ import android.text.TextUtils;
 
 import org.chromium.base.Log;
 import org.chromium.chrome.browser.app.BraveActivity;
+import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.tab.Tab;
 
@@ -44,6 +45,8 @@ public final class BrowserExpressPushOpenHandler {
         intent.removeExtra(BrowserExpressPushConfig.EXTRA_PREFIX + "type");
 
         BrowserExpressPushAnalytics.fire(PostHogEventKeys.PUSH_OPENED, "type", type);
+        // The notification brought the app to the front (session_start's entry point).
+        FeedSession.noteEntryPoint(FeedSession.ENTRY_PUSH);
         BrowserExpressPushApi.markReadAsync(extra(intent, "notificationId"));
 
         final String parentType = extra(intent, "parentType");

@@ -7,6 +7,7 @@ package org.chromium.chrome.browser.referral;
 
 import org.chromium.base.Log;
 import org.chromium.base.task.AsyncTask;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import org.json.JSONObject;
 
@@ -45,6 +46,7 @@ public class ReferralCodeUtil {
             try {
                 URL url = new URL(API_URL);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                FeedSession.applyHeaders(conn);
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("Content-Type", "application/json");
                 if (mAccessToken != null && !mAccessToken.isEmpty()) {

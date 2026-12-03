@@ -41,7 +41,7 @@ public class BraveExternalNavigationHandler extends ExternalNavigationHandler {
             }
             return OverrideUrlLoadingResult.forExternalIntent();
         }
-        // A browser.express share link followed in a tab opens the shared take in the app; the
+        // A website share link followed in a tab opens the shared take in the app; the
         // tab doesn't load the web page (and closes if it was opened just for it).
         if (ShareLinkOpener.maybeHandleNavigation(params)) {
             return OverrideUrlLoadingResult.forExternalIntent();

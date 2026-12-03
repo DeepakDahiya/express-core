@@ -32,6 +32,8 @@ import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.chrome.browser.app.shimmer.ShimmerFrameLayout;
 import org.chromium.chrome.browser.browser_express_walkthrough.WalkthroughReel;
 import org.chromium.chrome.browser.crypto_wallet.util.AndroidUtils;
+import org.chromium.chrome.browser.ntp.FeedSession;
+import org.chromium.chrome.browser.ntp.TakeViews;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 
@@ -716,6 +718,9 @@ public class CommentReelFragment extends Fragment {
         mPosition.setText(getString(R.string.browser_express_comments_position, seen, total));
         mDepth.setProgress(Math.round(1000f * seen / total));
         mDepthRow.setVisibility(View.VISIBLE);
+        // The deepest the reader gets is the story's comments_open scroll depth.
+        BrowserExpressCommentsBottomSheetFragment sheet = sheet();
+        if (sheet != null) sheet.noteScrollDepth(seen / (double) total);
     }
 
     /**
@@ -996,6 +1001,28 @@ public class CommentReelFragment extends Fragment {
         attemptAutoplay(position, 0);
         attemptSettleTakeBubble(position, 0);
         onPageSettled();
+        syncTakeViews(TakeViews.ENDED_NEXT_TAKE);
+    }
+
+    /**
+     * Tells TakeViews which of the story's takes are on screen now: the current page's, unless
+     * something covers the stream (the post's video full screen over it, the take sheet) or it
+     * isn't showing. Takes that leave end with {@code endedBy}. Runs on every path that changes
+     * the page: a swipe, a re-pack, coming back to the stream.
+     */
+    private void syncTakeViews(String endedBy) {
+        if (!"post".equals(mCommentsFor) || mPostId == null) return;
+        List<Comment> onScreen = new ArrayList<>();
+        boolean covered = !isResumed()
+                || !FeedSession.isInFront()
+                || GlobalVideoPlaybackManager.getInstance().isHeld();
+        if (!covered && mPager != null && mAdapter != null) {
+            CommentSlide slide = mAdapter.getSlide(mPager.getCurrentItem());
+            if (slide != null) {
+                for (CommentSlide.Item item : slide.getItems()) onScreen.add(item.getComment());
+            }
+        }
+        TakeViews.sync(mPostId, onScreen, covered ? TakeViews.ENDED_OTHER : endedBy);
     }
 
     /**
@@ -1124,6 +1151,8 @@ public class CommentReelFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // Replies opened over the stream, or the sheet closed (which already ended them "back").
+        if ("post".equals(mCommentsFor)) TakeViews.endStream(mPostId, TakeViews.ENDED_OTHER);
         if (mWalkthrough != null) mWalkthrough.destroy();
         mWalkthrough = null;
         GlobalVideoPlaybackManager.getInstance().releaseAllResources();

@@ -685,7 +685,7 @@ public abstract class BraveToolbarLayoutImpl extends ToolbarLayout
 
                             if (isYouTubeUrl) {
                                 showYouTubePromptsIfEligible(activity, accessToken != null);
-                                // Which kind of YouTube page (and search terms), never the URL.
+                                // The YouTube page: its address, kind and any search terms.
                                 if (!tab.isIncognito()) {
                                     PostHogUtil.capture(
                                             PostHogEventKeys.YOUTUBE_VISITED,

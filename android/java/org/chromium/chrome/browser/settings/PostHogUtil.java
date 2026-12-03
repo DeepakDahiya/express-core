@@ -68,6 +68,18 @@ public class PostHogUtil {
     /** Events further apart than this start a new app session. */
     private static final long SESSION_IDLE_MS = 30 * 60 * 1000L;
     private static final int MAX_SEARCH_QUERY_LENGTH = 200;
+    private static final int MAX_URL_LENGTH = 2000;
+    private static final String REDACTED = "[redacted]";
+    /** URL parameters whose names contain one of these carry secrets; their values never leave. */
+    private static final String[] SECRET_PARAM_PARTS = {
+        "token", "password", "passwd", "secret", "session", "sessid", "credential", "signature",
+        "apikey", "api_key", "access_key", "authorization"
+    };
+    /** URL parameters with exactly these names (any case) are redacted too. */
+    private static final String[] SECRET_PARAMS = {
+        "code", "auth", "key", "sig", "pwd", "pass", "otp", "pin", "sid", "ticket", "assertion",
+        "samlresponse", "email", "phone", "mobile"
+    };
 
     @Nullable private static String sSessionId;
     private static long sSessionLastEventMs;
@@ -207,8 +219,9 @@ public class PostHogUtil {
     }
 
     /**
-     * What events say about a web page: its {@code domain} and {@code site} (registrable domain),
-     * never the full URL. A results page of the default search engine adds {@code is_search},
+     * What events say about a web page: its address as {@code url} and {@code $current_url} (see
+     * {@link #shareableUrl}), its {@code path}, {@code domain} and {@code site} (registrable
+     * domain). A results page of the default search engine adds {@code is_search},
      * {@code search_engine} and {@code search_query}; a YouTube page adds {@code youtube_page}
      * (home, watch, shorts, search, channel or other) and, on YouTube search, the terms. UI
      * thread: the search engine lookup is native.
@@ -217,6 +230,13 @@ public class PostHogUtil {
         JSONObject props = new JSONObject();
         if (url == null || !url.isValid()) return props;
         try {
+            String address = shareableUrl(url);
+            if (address != null) {
+                props.put("url", address);
+                props.put("$current_url", address);
+                String path = url.getPath();
+                props.put("path", path == null || path.isEmpty() ? "/" : path);
+            }
             String host = url.getHost();
             if (host.startsWith("www.")) host = host.substring(4);
             props.put("domain", host);
@@ -247,6 +267,59 @@ public class PostHogUtil {
             Log.e(TAG, "page properties error: " + e.getMessage());
         }
         return props;
+    }
+
+    /**
+     * A web page's address as events carry it: the whole http(s) URL with its query and fragment,
+     * minus any user name and password in it, and with the values of parameters that carry
+     * sign-in secrets or contact details (tokens, codes, passwords, sessions, keys, email, phone)
+     * replaced by "[redacted]". Null for other schemes.
+     */
+    @Nullable
+    static String shareableUrl(GURL url) {
+        String scheme = url.getScheme();
+        if (!"http".equals(scheme) && !"https".equals(scheme)) return null;
+        StringBuilder out = new StringBuilder(scheme).append("://").append(url.getHost());
+        String port = url.getPort();
+        if (port != null && !port.isEmpty()) out.append(':').append(port);
+        String path = url.getPath();
+        out.append(path == null || path.isEmpty() ? "/" : path);
+        String query = url.getQuery();
+        if (query != null && !query.isEmpty()) out.append('?').append(redactSecretParams(query));
+        String ref = url.getRef();
+        if (ref != null && !ref.isEmpty()) out.append('#').append(redactSecretParams(ref));
+        return out.length() > MAX_URL_LENGTH ? out.substring(0, MAX_URL_LENGTH) : out.toString();
+    }
+
+    /** {@code a=1&token=xyz} → {@code a=1&token=[redacted]}; raw encoding and order are kept. */
+    private static String redactSecretParams(String params) {
+        if (params.indexOf('=') < 0) return params;
+        String[] pairs = params.split("&", -1);
+        StringBuilder out = new StringBuilder(params.length());
+        for (int i = 0; i < pairs.length; i++) {
+            if (i > 0) out.append('&');
+            String pair = pairs[i];
+            int eq = pair.indexOf('=');
+            if (eq > 0 && isSecretParam(pair.substring(0, eq))) {
+                out.append(pair, 0, eq + 1).append(REDACTED);
+            } else {
+                out.append(pair);
+            }
+        }
+        return out.toString();
+    }
+
+    private static boolean isSecretParam(String key) {
+        // A fragment route like "/reset?token" counts by its last word.
+        int cut = Math.max(key.lastIndexOf('?'), key.lastIndexOf('/'));
+        String name = key.substring(cut + 1).toLowerCase(Locale.ROOT);
+        for (String part : SECRET_PARAM_PARTS) {
+            if (name.contains(part)) return true;
+        }
+        for (String exact : SECRET_PARAMS) {
+            if (name.equals(exact)) return true;
+        }
+        return false;
     }
 
     /** "system", "light" or "dark": the app's theme setting as events and people carry it. */

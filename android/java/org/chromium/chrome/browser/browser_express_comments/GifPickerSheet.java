@@ -41,6 +41,7 @@ import org.chromium.chrome.R;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
 import org.chromium.ui.widget.Toast;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -342,6 +343,7 @@ public class GifPickerSheet extends BottomSheetDialogFragment {
                 connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                         new URL(url.toString()),
                         NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+                FeedSession.applyHeaders(connection);
                 connection.setConnectTimeout(TIMEOUT_MS);
                 connection.setReadTimeout(TIMEOUT_MS);
                 int code = connection.getResponseCode();
@@ -411,6 +413,7 @@ public class GifPickerSheet extends BottomSheetDialogFragment {
                 if (dir != null && !dir.exists() && !dir.mkdirs()) return null;
                 connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                         new URL(mUrl), NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+                FeedSession.applyHeaders(connection);
                 connection.setConnectTimeout(TIMEOUT_MS);
                 connection.setReadTimeout(TIMEOUT_MS);
                 if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;

@@ -48,6 +48,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.OnItemTouchListener;
 import androidx.recyclerview.widget.SimpleItemAnimator;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.airbnb.lottie.LottieAnimationView;
 import com.bumptech.glide.Glide;
@@ -248,6 +249,24 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
     private boolean mPostsLoadFailed;
     private boolean mLoadMoreCheckPending;
     private String mPendingPostsRetryAccessToken;
+    /**
+     * Posts the server has served this feed so far, malformed ones included: a page's posts sit
+     * at this position on (counted from 0), which the feed events send back.
+     */
+    private int mServedCount;
+    /** Counts feed requests; an answer to one that a later request replaced is ignored. */
+    private int mPostsRequestGeneration;
+    /**
+     * The next first page replaces the feed instead of adding to it: pull to refresh, or "Reset
+     * my feed". The posts on screen stay until it arrives.
+     */
+    private boolean mReplaceOnNextPage;
+    /** Pull to refresh around the feed. */
+    @Nullable private SwipeRefreshLayout mFeedRefresh;
+    /** {@link FeedControls#resetCount} as of the feed's last first page. */
+    private int mFeedResetCount = FeedControls.resetCount();
+    /** The reader reset their feed (Settings): it loads again from its first page. */
+    private final FeedControls.ResetListener mFeedResetListener = this::reloadFeedAfterReset;
     private static boolean sNtpClaimUsernameInFlight;
     private static boolean sNtpManualAuthOpened;
 
@@ -364,6 +383,7 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
         // checkAndShowNTPImage(false);
         mNTPBackgroundImagesBridge.addObserver(mNTPBackgroundImageServiceObserver);
         BrowserExpressGuestLogin.addObserver(mGuestLoginObserver);
+        FeedControls.addResetListener(mFeedResetListener);
 
         if (OnboardingPrefManager.getInstance().isFromNotification() ) {
             ((BraveActivity)mActivity).showOnboardingV2(false);
@@ -394,8 +414,10 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
             
             if (mPosts == null) mPosts = new ArrayList<Post>();
             // Posts hidden last time showed "Post hidden · Undo" in their place; shown again, the
-            // page leaves them out (their ids stay in mPostIds, so they don't come back).
-            mPosts.removeIf(post -> HiddenFeedPosts.isHidden(post.getId()));
+            // page leaves them out (their ids stay in mPostIds, so they don't come back). So do
+            // posts of a topic or hashtag the reader muted since.
+            mPosts.removeIf(
+                    post -> HiddenFeedPosts.isHidden(post.getId()) || FeedControls.isMuted(post));
 
             // YouTube (first when present) and the newest other sites.
             List<TopSiteTable> topSites = mDatabaseHelper.getTopSitesForDisplay(4);
@@ -412,6 +434,7 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
             applyFeedFooter();
             
             mRecyclerView.setAdapter(mPostAdapter);
+            setUpFeedRefresh();
 
             if (mWalkthrough != null) mWalkthrough.detach();
             mWalkthrough = new WalkthroughHome(mActivity, mRecyclerView, mPostAdapter);
@@ -452,6 +475,11 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
             }
 
             String accessToken = ((BraveActivity)mActivity).getAccessToken();
+            // The reader reset their feed while this page was away: the posts it kept were ranked
+            // on what has been forgotten.
+            if (mPostsLoaded && mFeedResetCount != FeedControls.resetCount()) {
+                reloadFeedAfterReset();
+            }
             loadPostsAndProfile(accessToken);
             if(accessToken == null){
                 startClaimUsernameIfNeeded();
@@ -511,10 +539,71 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
         mPostsRequestInFlight = true;
         mPostsLoadFailed = false;
         applyFeedFooter();
+        final int generation = ++mPostsRequestGeneration;
+        final boolean replace = cursor == null && mReplaceOnNextPage;
         BrowserExpressGetPostsUtil.GetPostsWorkerTask workerTask =
                 new BrowserExpressGetPostsUtil.GetPostsWorkerTask(
-                        cursor, FEED_PAGE_SIZE, accessToken, getPostsCallback);
+                        cursor,
+                        FEED_PAGE_SIZE,
+                        accessToken,
+                        new BrowserExpressGetPostsUtil.GetPostsCallback() {
+                            @Override
+                            public void getPostsSuccessful(
+                                    List<Post> posts,
+                                    @Nullable String nextCursor,
+                                    int servedCount) {
+                                if (generation != mPostsRequestGeneration) return;
+                                onPostsLoaded(posts, nextCursor, servedCount, replace);
+                            }
+
+                            @Override
+                            public void getPostsFailed(String error) {
+                                if (generation != mPostsRequestGeneration) return;
+                                onPostsFailed(error, replace);
+                            }
+                        });
         workerTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
+
+    /**
+     * Pull to refresh around the feed: the first page again, with no cursor, which is how the
+     * reader gets a freshly ranked feed (browser-express-node docs/feed-events.md).
+     */
+    private void setUpFeedRefresh() {
+        mFeedRefresh = findViewById(R.id.feed_refresh);
+        if (mFeedRefresh == null) return;
+        mFeedRefresh.setColorSchemeResources(R.color.browser_express_feed_refresh);
+        mFeedRefresh.setProgressBackgroundColorSchemeResource(
+                R.color.browser_express_feed_refresh_background);
+        mFeedRefresh.setRefreshing(mReplaceOnNextPage && mPostsRequestInFlight);
+        mFeedRefresh.setOnRefreshListener(this::reloadFeed);
+    }
+
+    /**
+     * Loads the feed again from its first page. What is on screen stays until the new page
+     * replaces it; a page already on its way is dropped.
+     */
+    private void reloadFeed() {
+        mFeedResetCount = FeedControls.resetCount();
+        if (!mPostsLoaded) {
+            // No first page yet: the one on its way, or a fresh try, is the new feed.
+            if (!mPostsRequestInFlight) loadPosts(getCurrentAccessToken());
+            if (!mPostsRequestInFlight) stopFeedRefresh();
+            return;
+        }
+        mReplaceOnNextPage = true;
+        mPostsLoadFailed = false;
+        requestPosts(null, getCurrentAccessToken());
+    }
+
+    /** After "Reset my feed": a fresh first page, from the top. */
+    private void reloadFeedAfterReset() {
+        if (mFeedRefresh != null && mPostsLoaded) mFeedRefresh.setRefreshing(true);
+        reloadFeed();
+    }
+
+    private void stopFeedRefresh() {
+        if (mFeedRefresh != null) mFeedRefresh.setRefreshing(false);
     }
 
     /** The error row's action: asks again for the page that failed. */
@@ -1173,6 +1262,7 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
         }
         mNTPBackgroundImagesBridge.removeObserver(mNTPBackgroundImageServiceObserver);
         BrowserExpressGuestLogin.removeObserver(mGuestLoginObserver);
+        FeedControls.removeResetListener(mFeedResetListener);
 
         if (mNewsItemsFeedCard != null && mNewsItemsFeedCard.size() > 0) {
             try {
@@ -2033,75 +2123,101 @@ public class BraveNewTabPageLayout extends NewTabPageLayout
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
-    private final BrowserExpressGetPostsUtil.GetPostsCallback getPostsCallback=
-            new BrowserExpressGetPostsUtil.GetPostsCallback() {
-                @Override
-                public void getPostsSuccessful(List<Post> posts, @Nullable String nextCursor) {
-                    mPostsRequestInFlight = false;
-                    mPostsLoaded = true;
-                    mPostsLoadFailed = false;
-                    mNextPostsCursor = nextCursor;
-                    mPendingPostsRetryAccessToken = null;
-                    if (mPosts == null) mPosts = new ArrayList<Post>();
+    /** A feed page arrived: added after the posts so far, or in their place ({@code replace}). */
+    private void onPostsLoaded(
+            List<Post> posts, @Nullable String nextCursor, int servedCount, boolean replace) {
+        mPostsRequestInFlight = false;
+        mPostsLoaded = true;
+        mPostsLoadFailed = false;
+        mNextPostsCursor = nextCursor;
+        mPendingPostsRetryAccessToken = null;
+        if (mPosts == null) mPosts = new ArrayList<Post>();
+        stopFeedRefresh();
+        int replaced = 0;
+        if (replace) {
+            mReplaceOnNextPage = false;
+            replaced = mPosts.size();
+            mPosts.clear();
+            mPostIds.clear();
+            mServedCount = 0;
+        }
 
-                    // The server's ranking can move between two pages, repeating a post the
-                    // reader already has; each post shows once. Posts the reader marked "Not
-                    // interested" never show.
-                    List<Post> added = new ArrayList<>();
-                    for (Post post : posts) {
-                        if (mPostIds.add(post.getId()) && !HiddenFeedPosts.isHidden(post.getId())) {
-                            added.add(post);
-                        }
-                    }
-                    int len = mPosts.size();
-                    mPosts.addAll(added);
-                    // A later page with nothing after it: the reader has seen the whole feed.
-                    if (nextCursor == null && len > 0) {
-                        PostHogUtil.capture(
-                                PostHogEventKeys.FEED_END_REACHED, "posts", mPosts.size());
-                    }
+        // Each post's place in the whole feed, as the server counts it.
+        int base = mServedCount;
+        mServedCount = base + servedCount;
+        // The server's ranking can move between two pages, repeating a post the reader already
+        // has; each post shows once. Posts the reader marked "Not interested", or whose topic or
+        // hashtag they muted, never show.
+        List<Post> added = new ArrayList<>();
+        for (Post post : posts) {
+            post.setFeedPosition(base + Math.max(0, post.getPageIndex()));
+            if (mPostIds.add(post.getId())
+                    && !HiddenFeedPosts.isHidden(post.getId())
+                    && !FeedControls.isMuted(post)) {
+                added.add(post);
+            }
+        }
+        int len = mPosts.size();
+        mPosts.addAll(added);
+        // A later page with nothing after it: the reader has seen the whole feed.
+        if (nextCursor == null && len > 0) {
+            PostHogUtil.capture(PostHogEventKeys.FEED_END_REACHED, "posts", mPosts.size());
+        }
 
-                    if (mPostAdapter == null) return;
-                    mPostAdapter.hideShimmer();
-                    mPostAdapter.setLoading(false);
-                    if (!added.isEmpty()) {
-                        mPostAdapter.notifyItemRangeInserted(
-                                len + mPostAdapter.getPostAdapterOffset(), added.size());
-                    }
-                    applyFeedFooter();
-                    // A short page, or one of repeats only, can leave the end of the feed on
-                    // screen with nothing left to scroll.
-                    scheduleLoadMoreCheck();
-                    // The first page is what the first-launch walkthrough features a post from.
-                    if (len == 0 && !added.isEmpty() && mWalkthrough != null) {
-                        mWalkthrough.onFeedReady();
-                    }
-                }
+        if (mPostAdapter == null) return;
+        mPostAdapter.hideShimmer();
+        mPostAdapter.setLoading(false);
+        if (replace) {
+            int offset = mPostAdapter.getPostAdapterOffset();
+            if (replaced > 0) mPostAdapter.notifyItemRangeRemoved(offset, replaced);
+            if (!added.isEmpty()) mPostAdapter.notifyItemRangeInserted(offset, added.size());
+            if (mRecyclerView != null) mRecyclerView.scrollToPosition(0);
+        } else if (!added.isEmpty()) {
+            mPostAdapter.notifyItemRangeInserted(
+                    len + mPostAdapter.getPostAdapterOffset(), added.size());
+        }
+        applyFeedFooter();
+        // A short page, or one of repeats only, can leave the end of the feed on screen with
+        // nothing left to scroll.
+        scheduleLoadMoreCheck();
+        // The first page is what the first-launch walkthrough features a post from.
+        if (!replace && len == 0 && !added.isEmpty() && mWalkthrough != null) {
+            mWalkthrough.onFeedReady();
+        }
+    }
 
-                @Override
-                public void getPostsFailed(String error) {
-                    mPostsRequestInFlight = false;
-                    Log.e("BE_GET_POST", error);
-                    PostHogUtil.capture(
-                            PostHogEventKeys.FEED_LOAD_FAILED,
-                            "page",
-                            mPostsLoaded ? "next" : "first",
-                            "error",
-                            error);
-                    if (mPostAdapter != null) {
-                        mPostAdapter.hideShimmer();
-                        mPostAdapter.setLoading(false);
-                    }
-                    if (mPendingPostsRetryAccessToken != null && !mPostsLoaded) {
-                        String retryAccessToken = mPendingPostsRetryAccessToken;
-                        mPendingPostsRetryAccessToken = null;
-                        loadPosts(retryAccessToken);
-                        return;
-                    }
-                    mPostsLoadFailed = true;
-                    applyFeedFooter();
-                }
-            };
+    private void onPostsFailed(String error, boolean replace) {
+        mPostsRequestInFlight = false;
+        Log.e("BE_GET_POST", error);
+        PostHogUtil.capture(
+                PostHogEventKeys.FEED_LOAD_FAILED,
+                "page",
+                replace ? "refresh" : mPostsLoaded ? "next" : "first",
+                "error",
+                error);
+        if (mPostAdapter != null) {
+            mPostAdapter.hideShimmer();
+            mPostAdapter.setLoading(false);
+        }
+        if (replace) {
+            // The feed on screen stays; the reader can pull again.
+            mReplaceOnNextPage = false;
+            stopFeedRefresh();
+            Toast.makeText(mActivity, R.string.browser_express_feed_refresh_failed,
+                    Toast.LENGTH_SHORT).show();
+            applyFeedFooter();
+            return;
+        }
+        stopFeedRefresh();
+        if (mPendingPostsRetryAccessToken != null && !mPostsLoaded) {
+            String retryAccessToken = mPendingPostsRetryAccessToken;
+            mPendingPostsRetryAccessToken = null;
+            loadPosts(retryAccessToken);
+            return;
+        }
+        mPostsLoadFailed = true;
+        applyFeedFooter();
+    }
 
     private final BrowserExpressGetProfilePreferencesUtil.GetProfileCallback getProfileCallback =
             new BrowserExpressGetProfilePreferencesUtil.GetProfileCallback() {

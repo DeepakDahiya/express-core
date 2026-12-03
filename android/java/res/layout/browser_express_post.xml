@@ -64,6 +64,21 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <!-- "Why this post", on posts the reader's own feed placed: "Because you watch
+             Virat Kohli". Gone on every other post. -->
+        <TextView
+            android:id="@+id/post_why"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingEnd="26dp"
+            android:textColor="@color/browser_express_post_why"
+            android:textSize="11sp"
+            android:visibility="gone"
+            tools:ignore="RtlSymmetry" />
+
         <TextView
             android:id="@+id/post_caption"
             android:layout_width="match_parent"

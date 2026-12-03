@@ -12,6 +12,7 @@ import android.os.Bundle;
 
 import org.chromium.base.Log;
 import org.chromium.chrome.browser.BraveHelper;
+import org.chromium.chrome.browser.browser_express_share.ShareLinks;
 import org.chromium.chrome.browser.referral.ReferralHelper;
 import org.chromium.chrome.browser.toolbar.bottom.BottomToolbarConfiguration;
 
@@ -28,7 +29,7 @@ public class BraveLauncherActivity extends Activity {
         BottomToolbarConfiguration.isBraveBottomControlsEnabled();
         BraveHelper.disableFREDRP();
 
-        // Handle incoming referral deep links (e.g. https://browser.express/refer?code=a1b2c3d4)
+        // Handle incoming referral deep links (e.g. https://www.getugc.app/refer?code=a1b2c3d4)
         handleReferralDeepLink(getIntent());
 
         // Check for referral early in app launch (Play Store Install Referrer)
@@ -54,8 +55,7 @@ public class BraveLauncherActivity extends Activity {
         String host = uri.getHost();
         String path = uri.getPath();
 
-        if (("browser.express".equals(host) || "www.browser.express".equals(host))
-                && path != null && path.startsWith("/refer")) {
+        if (ShareLinks.isWebsiteHost(host) && path != null && path.startsWith("/refer")) {
             String referralCode = uri.getQueryParameter("code");
             if (referralCode != null && !referralCode.isEmpty()) {
                 Log.i(TAG, "Received referral deep link with code: " + referralCode);

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import org.chromium.base.ContextUtils;
 import org.chromium.base.Log;
 import org.chromium.base.ThreadUtils;
+import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.browser.about_settings.AboutChromeSettings;
 import org.chromium.chrome.browser.about_settings.AboutSettingsBridge;
@@ -236,6 +237,7 @@ public class BrowserExpressGetCommentsUtil {
                 urlConnection.setRequestProperty ("Authorization", accessToken);
             }
             urlConnection.setRequestProperty("Content-Type", "application/json");
+            FeedSession.applyHeaders(urlConnection);
             urlConnection.connect();
 
             int HttpResult = urlConnection.getResponseCode();
@@ -260,10 +262,20 @@ public class BrowserExpressGetCommentsUtil {
                         if (p != null) task.setParentComment(p);
                     }
 
+                    // A story's takes carry the response they came in and their place in the
+                    // story's whole list, which the take events send back (feed-events.md).
+                    boolean takes = postId != null && !postId.isEmpty()
+                            && (commentId == null || commentId.isEmpty());
+                    String requestId = responseObject.isNull("requestId")
+                            ? null
+                            : responseObject.optString("requestId", null);
+                    int firstPosition = Math.max(0, page - 1) * perPage;
                     List<Comment> comments = new ArrayList<Comment>();
                     for (int i = 0; i < commentsArray.length(); i++) {
                         Comment c = parseCommentSafe(commentsArray.getJSONObject(i));
-                        if (c != null) comments.add(c);
+                        if (c == null) continue;
+                        if (takes && requestId != null) c.setServedIn(requestId, firstPosition + i);
+                        comments.add(c);
                     }
 
                     task.setComments(comments);

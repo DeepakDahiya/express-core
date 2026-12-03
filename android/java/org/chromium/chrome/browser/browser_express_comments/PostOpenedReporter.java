@@ -13,6 +13,7 @@ import org.chromium.base.task.TaskTraits;
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,6 +54,7 @@ public final class PostOpenedReporter {
             URL url = new URL(POST_URL + postId + "/opened");
             connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(connection);
             connection.setRequestMethod("POST");
             connection.setUseCaches(false);
             connection.setConnectTimeout(TIMEOUT_MS);

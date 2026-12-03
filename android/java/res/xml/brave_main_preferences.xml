@@ -66,6 +66,14 @@
         android:order="6"
         android:icon="@drawable/ic_browser_express_privacy_shield_logo"
         android:title="@string/browser_express_privacy_title"/>
+    <!-- Your feed: muted topics and hashtags, and Reset my feed. -->
+    <org.chromium.components.browser_ui.settings.ChromeBasePreference
+        android:fragment="org.chromium.chrome.browser.settings.BrowserExpressFeedPreferences"
+        android:key="browser_express_feed"
+        android:order="7"
+        android:icon="@drawable/ic_tune_24dp"
+        android:title="@string/browser_express_feed_settings_title"
+        android:summary="@string/browser_express_feed_settings_summary"/>
     <!-- <org.chromium.components.browser_ui.settings.ChromeBasePreference
         android:fragment="org.chromium.chrome.browser.settings.BraveSearchEnginesPreferences"
         android:key="brave_search_engines"

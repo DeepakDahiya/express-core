@@ -89,6 +89,7 @@ public abstract class BraveMainPreferencesBase extends BravePreferenceFragment
     // Not Chromium's "ui_theme" key: updateBravePreferences() strips that one from this screen.
     private static final String PREF_BROWSER_EXPRESS_THEME = "browser_express_theme";
     private static final String PREF_BROWSER_EXPRESS_PRIVACY = "browser_express_privacy";
+    private static final String PREF_BROWSER_EXPRESS_FEED = "browser_express_feed";
     // private static final String PREF_NEW_TAB_PAGE = "background_images";
     private static final String PREF_ACCESSIBILITY = "accessibility";
     private static final String PREF_CONTENT_SETTINGS = "content_settings";
@@ -324,6 +325,7 @@ public abstract class BraveMainPreferencesBase extends BravePreferenceFragment
         int generalOrder = featuresSectionOrder;
         setPreferenceOrder(PREF_GENERAL_SECTION, ++generalOrder);
         setPreferenceOrder(PREF_BROWSER_EXPRESS_PRIVACY, ++generalOrder);
+        setPreferenceOrder(PREF_BROWSER_EXPRESS_FEED, ++generalOrder);
 
         // setPreferenceOrder(PREF_BRAVE_SEARCH_ENGINES, ++generalOrder);
         // Preference preference = findPreference(MainSettings.PREF_HOMEPAGE);

@@ -13,7 +13,7 @@
 
 <!-- No autoVerify: brave.com's assetlinks.json names Brave's package, not this one, so it can
      never verify, and on Android 11 and lower one host failing stops every App Link host of the
-     app from verifying, www.browser.express included. -->
+     app from verifying, www.getugc.app included. -->
 <intent-filter android:autoVerify="false">
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
@@ -22,33 +22,38 @@
           android:host="brave.com" />
 </intent-filter>
 
-<!-- browser.express links the app opens itself: referral links (/refer?code=) and shared
-     takes and posts (/t/<postId>?take=&by=, and the old /view?id=<takeId>; see
-     browser-express-node docs/share-links-android.md). BraveActivity.maybeHandleUrlIntent opens
-     the shared ones natively instead of loading them in a tab.
+<!-- Website links the app opens itself: referral links (/refer?code=) and shared takes and
+     posts (/t/<postId>?take=&by=, and the old /view?id=<takeId>; see browser-express-node
+     docs/share-links-android.md). BraveActivity.maybeHandleUrlIntent opens the shared ones
+     natively instead of loading them in a tab.
 
-     Only www.browser.express is verified. browser.express 308-redirects there, assetlinks.json
-     included, and Android doesn't follow redirects when it verifies, so the bare host can never
-     verify and, on Android 11 and lower, would stop www from verifying too. It stays below
-     unverified, for people who have this app as their browser. Verification needs
-     https://www.browser.express/.well-known/assetlinks.json with the Play app signing key's
-     SHA-256 (not the REPLACE_WITH_* placeholder). -->
+     Only www.getugc.app, where the app makes its links, is verified. getugc.app 308-redirects
+     there, assetlinks.json included, and Android doesn't follow redirects when it verifies, so the
+     bare host can never verify and, on Android 11 and lower, would stop www from verifying too.
+     Verification needs https://www.getugc.app/.well-known/assetlinks.json with the Play app
+     signing key's SHA-256 (not the REPLACE_WITH_* placeholder). -->
 <intent-filter android:autoVerify="true">
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
     <data android:scheme="https" />
-    <data android:host="www.browser.express" />
+    <data android:host="www.getugc.app" />
     <data android:pathPrefix="/refer" />
     <data android:pathPrefix="/t/" />
     <data android:path="/view" />
 </intent-filter>
 
+<!-- Unverified, for people who have this app as their browser: the bare getugc.app, and
+     browser.express, the website's old domain, so links already shared on it still open here.
+     browser.express is left out of verification so that, if it is retired, it can't stop
+     www.getugc.app verifying on Android 11 and lower. -->
 <intent-filter android:autoVerify="false">
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
     <data android:scheme="https" />
+    <data android:host="getugc.app" />
+    <data android:host="www.browser.express" />
     <data android:host="browser.express" />
     <data android:pathPrefix="/refer" />
     <data android:pathPrefix="/t/" />

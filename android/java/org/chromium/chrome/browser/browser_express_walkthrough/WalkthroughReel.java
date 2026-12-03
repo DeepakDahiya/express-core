@@ -44,7 +44,8 @@ import java.util.Set;
  *       lifts to show the next take while a ghost finger swipes. The reader's first swipe once
  *       that shows, either way, ends the walkthrough with "All set". A swipe that beats it
  *       doesn't count: the step shows on the next vertical video instead, in this stream or the
- *       next one.
+ *       next one. A stream the reader reaches before the Home steps are through (a video post
+ *       opened full screen, say) runs it too, and the Home steps are skipped.
  *   <li>The bonus tip comes once, on the reader's third vertical-video take ever.
  * </ul>
  *
@@ -266,19 +267,32 @@ public final class WalkthroughReel {
         if (mPhase == NUDGING) {
             return SystemClock.elapsedRealtime() - mShownAtMs < CLOSE_WATCH_AFTER_SHOWN_MS;
         }
-        return mPhase == IDLE && WalkthroughState.isWaitingForVideo()
-                && mHost.currentReelAnchor() != null && !isCovered();
+        return mPhase == IDLE && wantsStep4() && mHost.currentReelAnchor() != null
+                && !isCovered();
     }
 
     // ---------------------------------------------------------------------------------------
     // Step 4
     // ---------------------------------------------------------------------------------------
 
+    /**
+     * Whether step 4 may run in this stream: the walkthrough waits for a video, or it is still on
+     * a Home step and the reader reached the stream another way (see {@link #maybeStartStep4}).
+     */
+    private static boolean wantsStep4() {
+        return WalkthroughState.isWaitingForVideo() || WalkthroughState.isOnHome();
+    }
+
     private void maybeStartStep4() {
-        if (mPhase != IDLE || !WalkthroughState.isWaitingForVideo()) return;
+        if (mPhase != IDLE || !wantsStep4()) return;
         if (!mHost.isCurrentPageReel() || isCovered()) return;
         String anchor = mHost.currentReelAnchor();
         if (anchor == null) return;
+        // The Home steps were still pending, but the reader has reached a stream anyway, e.g. by
+        // tapping a video post (its video opens full screen over the comments, and this runs once
+        // it closes). The walkthrough carries on here rather than waiting for them back on the
+        // Home. Moved on only now: backing out of the video to the feed leaves the Home steps.
+        WalkthroughState.onStreamReachedFromHome();
         mPhase = WAITING;
         mStepAnchor = anchor;
         // The reel holds still from here, so no swipe beats the step; showNudge renews the hold
@@ -406,59 +420,11 @@ public final class WalkthroughReel {
         mNudge.setInterpolator(new LinearInterpolator());
         mNudge.addUpdateListener(a -> {
             float t = (float) a.getAnimatedValue();
-            // wkPeek: up 90dp by 22%, 7dp past rest by 34%, settled by 42%.
-            float y;
-            if (t < 0.22f) {
-                y = -lift * segment(t, 0f, 0.22f);
-            } else if (t < 0.34f) {
-                y = -lift + (lift + overshoot) * segment(t, 0.22f, 0.34f);
-            } else if (t < 0.42f) {
-                y = overshoot * (1f - segment(t, 0.34f, 0.42f));
-            } else {
-                y = 0f;
-            }
-            applyLift(y);
-
-            // wkSwipeDot / wkTrail.
+            applyLift(WalkthroughMotion.nudgeLift(t, lift, overshoot));
             if (mFinger == null || mTrail == null) return;
-            float alpha;
-            float dy;
-            float scale;
-            if (t < 0.05f) {
-                float k = segment(t, 0f, 0.05f);
-                alpha = 0.95f * k;
-                dy = 0f;
-                scale = 0.9f + 0.1f * k;
-            } else if (t < 0.22f) {
-                alpha = 0.95f;
-                dy = -travel * segment(t, 0.05f, 0.22f);
-                scale = 1f;
-            } else if (t < 0.32f) {
-                float k = segment(t, 0.22f, 0.32f);
-                alpha = 0.95f * (1f - k);
-                dy = -travel - dp(10) * k;
-                scale = 1f - 0.1f * k;
-            } else {
-                alpha = 0f;
-                dy = -travel - dp(10);
-                scale = 0.9f;
-            }
-            mFinger.setAlpha(alpha);
-            mFinger.setTranslationY(dy);
-            mFinger.setScaleX(scale);
-            mFinger.setScaleY(scale);
-            float trailScale = t <= 0.05f ? 0f : (t < 0.22f ? segment(t, 0.05f, 0.22f) : 1f);
-            float trailAlpha = t < 0.22f ? 1f : (t < 0.34f ? 1f - segment(t, 0.22f, 0.34f) : 0f);
-            mTrail.setScaleY(trailScale);
-            mTrail.setAlpha(trailAlpha);
+            WalkthroughMotion.nudgeFinger(mFinger, mTrail, t, travel, dp(10));
         });
         mNudge.start();
-    }
-
-    /** CSS ease-in-out across one keyframe segment. */
-    private static float segment(float t, float from, float to) {
-        float k = Math.max(0f, Math.min(1f, (t - from) / (to - from)));
-        return WalkthroughMotion.CSS_EASE_IN_OUT.getInterpolation(k);
     }
 
     /**

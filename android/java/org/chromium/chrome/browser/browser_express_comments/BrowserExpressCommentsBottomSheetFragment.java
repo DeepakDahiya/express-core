@@ -54,7 +54,11 @@ import org.chromium.base.Log;
 import org.chromium.chrome.R;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.browser.app.BraveActivity;
+import org.chromium.chrome.browser.ntp.FeedEvents;
+import org.chromium.chrome.browser.ntp.FeedSession;
+import org.chromium.chrome.browser.ntp.FeedSlot;
 import org.chromium.chrome.browser.ntp.PostVideoViewerFragment;
+import org.chromium.chrome.browser.ntp.TakeViews;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 import android.content.Intent;
@@ -229,6 +233,16 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     private long mOpenedAtMs;
     private int mRepliesOpened;
     private int mCommentsSent;
+
+    /**
+     * For the story's {@code comments_open} event (browser-express-node docs/feed-events.md): the
+     * feed card slot it was opened from (null when opened any other way), when it opened on the
+     * clock that stops in the background, and how far through the takes the reader got (0 to 1;
+     * -1 before the first page).
+     */
+    @Nullable private FeedSlot mFeedSlot;
+    private long mOpenedAtForegroundMs;
+    private double mMaxScrollDepth = -1;
     private int mTopicComments = -1;
     private int mTopicEmotes = -1;
     private @Nullable String mTopicHashtag;
@@ -309,6 +323,8 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
             mPendingCameraUri = savedInstanceState.getParcelable(STATE_CAMERA_URI);
         } else {
             mOpenedAtMs = SystemClock.elapsedRealtime();
+            mOpenedAtForegroundMs = FeedSession.foregroundClockMs();
+            if (isForPost()) mFeedSlot = FeedSlot.claimOpenedFromFeed(mPostId);
             PostHogUtil.capture(
                     PostHogEventKeys.COMMENTS_OPENED,
                     "comments_for",
@@ -835,6 +851,15 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
                     "comments_sent",
                     mCommentsSent);
             mOpenedAtMs = 0;
+            if (isForPost()) {
+                // The takes on screen leave it with the sheet, before the sheet's own event.
+                TakeViews.endStream(mPostId, TakeViews.ENDED_BACK);
+                FeedEvents.recordCommentsOpen(
+                        mPostId,
+                        mFeedSlot,
+                        FeedSession.foregroundClockMs() - mOpenedAtForegroundMs,
+                        mMaxScrollDepth);
+            }
         }
         // Nothing of the sheet is left to cover, and the flags are process-wide.
         GlobalVideoPlaybackManager.getInstance().setFullScreenViewerOpen(false);
@@ -1373,6 +1398,32 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     @Override
     public @Nullable String sharePostId() {
         return "post".equals(mCommentsFor) ? mPostId : null;
+    }
+
+    /** The feed card slot these comments were opened from; null when not opened from the feed. */
+    public @Nullable FeedSlot feedSlot() {
+        return mFeedSlot;
+    }
+
+    /** The reader has got {@code depth} (0 to 1) of the way through the story's takes. */
+    void noteScrollDepth(double depth) {
+        if (depth > mMaxScrollDepth) mMaxScrollDepth = Math.min(1.0, depth);
+    }
+
+    @Override
+    public void notInterestedInTake(Comment take) {
+        if (!isForPost() || take == null || !FeedEvents.isObjectId(take.getId())) return;
+        // The server hides the whole story for the reader from now on, and learns from the take.
+        TakeViews.end(take.getId(), TakeViews.ENDED_OTHER);
+        FeedEvents.recordNotInterested(mPostId, take.getId(), take.getFeedSlot());
+        PostHogUtil.capture(
+                PostHogEventKeys.TAKE_NOT_INTERESTED, "post_id", mPostId, "take_id", take.getId());
+        removeFromVisiblePage(take.getId());
+        if (getContext() != null) {
+            Toast.makeText(getContext(), R.string.browser_express_take_not_interested_done,
+                         Toast.LENGTH_LONG)
+                    .show();
+        }
     }
 
     /** The take card's title: the post's hashtag, else its caption or the page's title. */

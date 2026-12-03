@@ -75,9 +75,22 @@ public final class PostHogEventKeys {
         public static final String WALKTHROUGH_BONUS_TIP_SHOWN = "Walkthrough Bonus Tip Shown";
         public static final String WALKTHROUGH_BONUS_TIP_DISMISSED =
                 "Walkthrough Bonus Tip Dismissed";
+        /**
+         * count: 1 to 3, which of the reader's viewers it is on; post_id. The swipe hint over a
+         * post's full-screen video (ViewerSwipeHint).
+         */
+        public static final String VIEWER_SWIPE_HINT_SHOWN = "Viewer Swipe Hint Shown";
         /** post_id, position: "Not interested". */
         public static final String POST_HIDDEN = "Post Hidden";
         public static final String POST_UNHIDDEN = "Post Unhidden";
+        /** post_id, take_id: a take's ⋮ "Not interested". */
+        public static final String TAKE_NOT_INTERESTED = "Take Not Interested";
+        /** topic, muted (settings only): a card's "Hide sports stories", or the settings switch. */
+        public static final String FEED_TOPIC_MUTED = "Feed Topic Muted";
+        /** hashtag, muted (settings only). */
+        public static final String FEED_HASHTAG_MUTED = "Feed Hashtag Muted";
+        /** Settings › Your feed › Reset my feed, confirmed. */
+        public static final String FEED_RESET = "Feed Reset";
         /** post_id, surface. */
         public static final String POST_SHARED = "Post Shared";
         /** post_id, exit (close, rail, swipe or back), watch_ms, duration_ms. */

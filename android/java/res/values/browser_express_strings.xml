@@ -553,8 +553,56 @@
     <string name="browser_express_walkthrough_tip_reply_line">See replies to this take</string>
     <string name="browser_express_walkthrough_tip_dismiss">Got it</string>
     <string name="browser_express_walkthrough_tip_emoji" translatable="false">🔥</string>
+    <!-- Over a post's full-screen video, on a reader's first few: it swipes away to the takes. -->
+    <string name="browser_express_viewer_swipe_hint_title">Swipe Up For The Takes</string>
+    <string name="browser_express_viewer_swipe_hint_line">See what everyone is saying</string>
 
     <!-- UGC launch splash (ugc-splash-handoff): what a screen reader says. The splash shows
          these English words whatever the language, so this isn't translated. -->
     <string name="browser_express_splash_description" translatable="false">UGC, User Generated Content</string>
+
+    <!-- Feed personalization (browser-express-node docs/feed-events.md). -->
+    <string name="browser_express_feed_refresh_failed">Couldn\'t refresh your feed</string>
+    <!-- Card ⋯ menu: hide every story of the post's topic, e.g. "Hide sports stories". -->
+    <string name="browser_express_feed_mute_topic">Hide %1$s stories</string>
+    <!-- Card ⋯ menu: hide every story with the post's hashtag, e.g. "Hide #IPLFinal". -->
+    <string name="browser_express_feed_mute_hashtag">Hide #%1$s</string>
+    <string name="browser_express_feed_muted_topic">You won\'t see %1$s stories. Change this in Settings › Your feed.</string>
+    <string name="browser_express_feed_muted_hashtag">You won\'t see #%1$s. Change this in Settings › Your feed.</string>
+    <!-- Topics as they read in a sentence; the others read as the server names them. -->
+    <string name="browser_express_feed_topic_india">India</string>
+    <string name="browser_express_feed_topic_tech">tech</string>
+    <string name="browser_express_feed_topic_auto">cars and bikes</string>
+    <!-- A take's ⋮ menu "Not interested": the server hides the whole story for the reader. -->
+    <string name="browser_express_take_not_interested_done">Got it. You won\'t see this story in your feed again.</string>
+
+    <!-- "Why this post" on a card, built from its kind in a non-English interface. -->
+    <string name="browser_express_why_pinned">Picked by the editors</string>
+    <string name="browser_express_why_explore">Something new to try</string>
+    <string name="browser_express_why_story">New takes on a story you watched</string>
+    <string name="browser_express_why_interest">Based on what you watch</string>
+    <string name="browser_express_why_interest_topic">Because you watch %1$s</string>
+    <string name="browser_express_why_new">New story</string>
+    <string name="browser_express_why_trending">Popular with readers</string>
+    <string name="browser_express_why_popular">In today\'s news</string>
+
+    <!-- Settings › Your feed: muted topics and hashtags, and Reset my feed. -->
+    <string name="browser_express_feed_settings_title">Your feed</string>
+    <string name="browser_express_feed_settings_summary">Muted topics and hashtags, reset your feed</string>
+    <string name="browser_express_feed_settings_loading">Loading…</string>
+    <string name="browser_express_feed_settings_load_failed">Couldn\'t load your feed settings. Tap to try again.</string>
+    <string name="browser_express_feed_settings_topics">Topics in your feed</string>
+    <string name="browser_express_feed_settings_topics_footer">Turn a topic off to stop seeing its stories.</string>
+    <string name="browser_express_feed_settings_hashtags">Muted hashtags</string>
+    <string name="browser_express_feed_settings_hashtags_none">No muted hashtags. Hide one from a story\'s ⋯ menu.</string>
+    <string name="browser_express_feed_settings_hashtags_footer">Turn a hashtag back on to see its stories again.</string>
+    <string name="browser_express_feed_settings_save_failed">Couldn\'t save that. Try again.</string>
+    <string name="browser_express_feed_reset">Reset my feed</string>
+    <string name="browser_express_feed_reset_summary">Forget what your feed has learned from what you watch. Muted topics, hashtags and hidden stories stay hidden.</string>
+    <string name="browser_express_feed_reset_dialog_title">Reset your feed?</string>
+    <string name="browser_express_feed_reset_dialog_message">Your feed will forget what it has learned from what you watch and start fresh. Muted topics, muted hashtags and stories you marked Not interested stay hidden.</string>
+    <string name="browser_express_feed_reset_confirm">Reset</string>
+    <string name="browser_express_feed_reset_cancel">Cancel</string>
+    <string name="browser_express_feed_reset_done">Your feed has been reset</string>
+    <string name="browser_express_feed_reset_failed">Couldn\'t reset your feed. Try again.</string>
 </resources>

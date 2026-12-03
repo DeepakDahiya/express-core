@@ -35,6 +35,7 @@ import org.chromium.chrome.browser.browser_express_share.ShareLinks;
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -596,6 +597,7 @@ public class ReferralHelper {
         try {
             URL url = new URL(TRACK_URL);
             conn = (HttpURLConnection) url.openConnection();
+            FeedSession.applyHeaders(conn);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");
             // Optional: lets the backend refuse a referrer's own code before a
@@ -720,6 +722,7 @@ public class ReferralHelper {
         try {
             URL url = new URL(LINK_URL);
             conn = (HttpURLConnection) url.openConnection();
+            FeedSession.applyHeaders(conn);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Authorization", "Bearer " + accessToken);
@@ -825,6 +828,7 @@ public class ReferralHelper {
             JSONObject fp = buildFingerprint(context);
             URL url = new URL(FINGERPRINT_URL);
             conn = (HttpURLConnection) url.openConnection();
+            FeedSession.applyHeaders(conn);
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setConnectTimeout(8000);

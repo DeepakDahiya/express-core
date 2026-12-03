@@ -9,6 +9,7 @@ import org.chromium.base.Log;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.base.BravePreferenceKeys;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import org.json.JSONObject;
 
@@ -53,6 +54,7 @@ public class BrowserExpressConfigUtil {
             try {
                 URL url = new URL(API_URL);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                FeedSession.applyHeaders(conn);
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(10000);

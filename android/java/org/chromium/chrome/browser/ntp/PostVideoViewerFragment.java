@@ -21,6 +21,7 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
@@ -47,6 +48,7 @@ import org.chromium.chrome.browser.browser_express_comments.HoldToFastForward;
 import org.chromium.chrome.browser.browser_express_comments.EdgeToEdgeUtil;
 import org.chromium.chrome.browser.browser_express_comments.ReactionMix;
 import org.chromium.chrome.browser.browser_express_share.ShareLinks;
+import org.chromium.chrome.browser.browser_express_walkthrough.ViewerSwipeHint;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 
@@ -97,7 +99,7 @@ public class PostVideoViewerFragment extends DialogFragment {
     /** How far a vertical drag must carry the video before letting go sends it to the comments. */
     private static final int SWIPE_AWAY_DISTANCE_DP = 96;
 
-    /** The feed post the video belongs to, for {@link FeedEvents}. */
+    /** The feed post the video belongs to, for its share event and PostHog. */
     @Nullable private String mPostId;
     private String mVideoUrl;
     private String mCaption;
@@ -135,6 +137,8 @@ public class PostVideoViewerFragment extends DialogFragment {
     private ImageButton mFullscreenButton;
     /** Holding the right half of the video plays it at 2× until the finger lifts. */
     private HoldToFastForward mFastForward;
+    /** On a reader's first few viewers: the video swipes away to the takes. */
+    @Nullable private ViewerSwipeHint mSwipeHint;
 
     /**
      * The viewer's arguments, handed to the comments sheet that opens it.
@@ -318,6 +322,8 @@ public class PostVideoViewerFragment extends DialogFragment {
                     }
                 });
 
+        // Last, so it lies over everything else in the viewer.
+        mSwipeHint = new ViewerSwipeHint((FrameLayout) view, mPostId);
         applyVolume();
         applySpeed();
         applyFullscreen();
@@ -336,7 +342,15 @@ public class PostVideoViewerFragment extends DialogFragment {
     @Override
     public void onStop() {
         super.onStop();
+        if (mSwipeHint != null) mSwipeHint.pause();
         releasePlayer();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (mSwipeHint != null) mSwipeHint.destroy();
+        mSwipeHint = null;
     }
 
     @Override
@@ -419,6 +433,7 @@ public class PostVideoViewerFragment extends DialogFragment {
                     @Override
                     public void onIsPlayingChanged(boolean isPlaying) {
                         showPlaying(isPlaying);
+                        if (mSwipeHint != null) mSwipeHint.setPlaying(isPlaying);
                         updateProgress();
                         if (isPlaying) {
                             startWatch();
@@ -489,20 +504,15 @@ public class PostVideoViewerFragment extends DialogFragment {
         mWatchAudible = !mMuted;
     }
 
-    /** Reports the stretch of play under way, if any, as the post's full-screen watch time. */
+    /**
+     * Adds the stretch of play under way, if any, to the viewer's watch time ("Post Video Viewer
+     * Closed"). A post's own video isn't a take, so the feed events have nothing for it.
+     */
     private void endWatch() {
         if (mWatchStartMs < 0) return;
         long watchedMs = SystemClock.elapsedRealtime() - mWatchStartMs;
         mWatchStartMs = -1;
         mViewerWatchMs += watchedMs;
-        if (mPostId == null) return;
-        FeedEvents.recordVideoWatch(
-                mPostId,
-                null,
-                FeedEvents.SURFACE_VIEWER,
-                watchedMs,
-                mWatchAudible ? watchedMs : 0,
-                durationMs());
     }
 
     private void applyVolume() {
@@ -548,6 +558,7 @@ public class PostVideoViewerFragment extends DialogFragment {
     }
 
     private void applyFullscreen() {
+        if (mSwipeHint != null) mSwipeHint.setSuppressed(mFullscreen);
         mContext.setVisibility(mFullscreen ? View.GONE : View.VISIBLE);
         mRail.setVisibility(mFullscreen ? View.GONE : View.VISIBLE);
         mFullscreenButton.setImageResource(
@@ -626,6 +637,10 @@ public class PostVideoViewerFragment extends DialogFragment {
         public boolean onTouch(View v, MotionEvent event) {
             View page = getView();
             if (page == null) return false;
+            // The swipe hint lets go of the page before this drag reads where it is.
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && mSwipeHint != null) {
+                mSwipeHint.onReaderTouch();
+            }
             if (mFastForward.onTouch(v, event)) {
                 // A hold on the right half has the rest of this press: no drag, no tap.
                 int action = event.getActionMasked();
@@ -689,6 +704,8 @@ public class PostVideoViewerFragment extends DialogFragment {
 
     private void slideAwayToComments(View page, float direction) {
         mExit = "swipe";
+        // They know the gesture now; later viewers skip the hint.
+        ViewerSwipeHint.onSwipedAway();
         page.animate()
                 .translationY(direction * page.getHeight())
                 .alpha(0f)
@@ -709,24 +726,29 @@ public class PostVideoViewerFragment extends DialogFragment {
     }
 
     /**
-     * Shares the post's page on browser.express (which opens the post in the app for people who
+     * Shares the post's page on the website, getugc.app (which opens the post in the app for people who
      * have it), else the original source, else the video itself.
      */
     private void share() {
         if (mPostId != null) {
-            FeedEvents.recordShare(mPostId, FeedEvents.SURFACE_VIEWER);
             PostHogUtil.capture(
-                    PostHogEventKeys.POST_SHARED,
-                    "post_id",
-                    mPostId,
-                    "surface",
-                    FeedEvents.SURFACE_VIEWER);
+                    PostHogEventKeys.POST_SHARED, "post_id", mPostId, "surface", "viewer");
         }
         String link = ShareLinks.forPost(mPostId);
         if (link == null) link = mSourceUrl != null ? mSourceUrl : mVideoUrl;
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
         send.putExtra(Intent.EXTRA_TEXT, link);
-        startActivity(Intent.createChooser(send, null));
+        // The app the reader picks is the share event's channel; the slot is the feed card's the
+        // comments under this viewer were opened from.
+        FeedSlot slot =
+                getParentFragment() instanceof BrowserExpressCommentsBottomSheetFragment
+                        ? ((BrowserExpressCommentsBottomSheetFragment) getParentFragment())
+                                .feedSlot()
+                        : null;
+        startActivity(
+                mPostId != null
+                        ? ShareChannel.chooser(requireContext(), send, null, mPostId, null, slot)
+                        : Intent.createChooser(send, null));
     }
 }

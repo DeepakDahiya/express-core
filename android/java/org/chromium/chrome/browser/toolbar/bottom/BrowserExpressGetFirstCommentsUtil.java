@@ -33,6 +33,7 @@ import org.chromium.net.NetworkTrafficAnnotationTag;
 
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.chrome.browser.browser_express_generate_username.BrowserExpressGenerateUsernameBottomSheetFragment;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -123,6 +124,7 @@ public class BrowserExpressGetFirstCommentsUtil {
             URL url = new URL(GET_FIRST_COMMENTS_URL + "?url=" + pageUrl + "&country=" + countryCode);
             urlConnection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(urlConnection);
             urlConnection.setRequestMethod("GET");
             urlConnection.setUseCaches(false);
             urlConnection.setRequestProperty("Content-Type", "application/json");

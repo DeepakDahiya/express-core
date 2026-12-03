@@ -208,6 +208,7 @@ import org.chromium.chrome.browser.browser_express_apps.InstalledAppsManager;
 import org.chromium.chrome.browser.browser_express_push.BrowserExpressPushOpenHandler;
 import org.chromium.chrome.browser.browser_express_push.BrowserExpressPushTokenManager;
 import org.chromium.chrome.browser.browser_express_share.ShareLinkOpener;
+import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.chrome.browser.browser_express_splash.UgcSplash;
 import org.chromium.chrome.browser.settings.BraveNewsPreferencesV2;
 import org.chromium.chrome.browser.settings.BrowserExpressProfilePreferences;
@@ -419,8 +420,21 @@ public abstract class BraveActivity extends ChromeActivity
     public static final String BING_SEARCH_ENGINE_KEYWORD = ":b";
     public static final String STARTPAGE_SEARCH_ENGINE_KEYWORD = ":sp";
 
-    /** Settings for sending local notification reminders. */
-    public static final String CHANNEL_ID = "com.discourse.browser";
+    /**
+     * Channel for the always-on "Browser is running" notification (and the VPN service's). It is
+     * IMPORTANCE_LOW, so it never makes a sound.
+     */
+    public static final String CHANNEL_ID = "ugc_browser_running";
+
+    /**
+     * The channel that notification used before. It was created at IMPORTANCE_DEFAULT, so it
+     * played the notification sound every time the notification was posted, and that happened on
+     * every resume. A channel's sound can't be changed after it is created, so the channel is
+     * replaced and this one is deleted.
+     */
+    private static final String LEGACY_CHANNEL_ID = "com.discourse.browser";
+
+    private static final int PERSISTENT_NOTIFICATION_ID = 3232;
 
     // Explicitly declare this variable to avoid build errors.
     // It will be removed in asm and parent variable will be used instead.
@@ -1633,14 +1647,23 @@ public abstract class BraveActivity extends ChromeActivity
                 });
     }
 
+    /**
+     * Posts the always-on "Browser is running" notification. This runs on every resume, so it
+     * posts only when the notification isn't already showing, and it never alerts.
+     */
     public static void showPersistentNotification() {
         Context context = ContextUtils.getApplicationContext();
+        ensurePersistentNotificationChannel(context);
+        if (isPersistentNotificationShowing(context)) return;
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_chrome)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText("Browser is running")
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_SERVICE);
 
         // BraveActivity is abstract and in no manifest, so an intent for it opened nothing. The
@@ -1655,7 +1678,53 @@ public abstract class BraveActivity extends ChromeActivity
         builder.setContentIntent(pendingIntent);
 
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
-        notificationManager.notify(3232, builder.build());
+        notificationManager.notify(PERSISTENT_NOTIFICATION_ID, builder.build());
+    }
+
+    private static boolean isPersistentNotificationShowing(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return false;
+        for (android.service.notification.StatusBarNotification sbn :
+                manager.getActiveNotifications()) {
+            // One still on the legacy channel (cancelled when it was deleted, though that can
+            // land late) doesn't count: it gets replaced by one on the silent channel.
+            if (sbn.getId() == PERSISTENT_NOTIFICATION_ID
+                    && CHANNEL_ID.equals(sbn.getNotification().getChannelId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Creates the silent channel and deletes the legacy one. If the person had turned the legacy
+     * channel off, the new one is created off too, so the notification doesn't come back.
+     */
+    private static void ensurePersistentNotificationChannel(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        NotificationChannel legacy = manager.getNotificationChannel(LEGACY_CHANNEL_ID);
+        int importance = NotificationManager.IMPORTANCE_LOW;
+        if (legacy != null
+                && legacy.getImportance() == NotificationManager.IMPORTANCE_NONE
+                && manager.getNotificationChannel(CHANNEL_ID) == null) {
+            importance = NotificationManager.IMPORTANCE_NONE;
+        }
+        NotificationChannel channel =
+                new NotificationChannel(CHANNEL_ID, "Browser running", importance);
+        channel.setDescription("Shows while the browser is running");
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        channel.setShowBadge(false);
+        // Creating an existing channel only updates its name and description.
+        manager.createNotificationChannel(channel);
+        if (legacy != null) {
+            try {
+                manager.deleteNotificationChannel(LEGACY_CHANNEL_ID);
+            } catch (SecurityException e) {
+                // A running foreground service (the VPN) still uses it; try again next time.
+            }
+        }
     }
 
     private void maybeShowSignMessageErrorsLayout(@NonNull final Runnable openWalletPanelRunnable) {
@@ -2941,19 +3010,7 @@ public abstract class BraveActivity extends ChromeActivity
     }
 
     private void createNotificationChannel() {
-        // Create the NotificationChannel, but only on API 26+ because
-        // the NotificationChannel class is new and not in the support library
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            int importance = NotificationManager.IMPORTANCE_DEFAULT;
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, getString(R.string.brave_browser), importance);
-            channel.setDescription(
-                    getString(R.string.brave_browser_notification_channel_description));
-            // Register the channel with the system; you can't change the importance
-            // or other notification behaviors after this
-            NotificationManager notificationManager = getSystemService(NotificationManager.class);
-            notificationManager.createNotificationChannel(channel);
-        }
+        ensurePersistentNotificationChannel(this);
     }
 
     private boolean isNoRestoreState() {
@@ -3641,6 +3698,9 @@ public abstract class BraveActivity extends ChromeActivity
 
     @Override
     public void performPreInflationStartup() {
+        // App sessions for the per-reader feed: the session id every API request carries, and
+        // session_start / session_end as the app comes and goes.
+        FeedSession.init();
         BraveDbUtil dbUtil = BraveDbUtil.getInstance();
         if (dbUtil.dbOperationRequested()) {
             AlertDialog dialog =
@@ -4141,7 +4201,7 @@ public abstract class BraveActivity extends ChromeActivity
 
     /**
      * Something typed or spoken into the omnibox: a search of the default engine is "Search
-     * Performed" with its terms, anything else "URL Entered" with the site's domain only.
+     * Performed" with its terms, anything else "URL Entered" with the page's address.
      */
     private void fireUrlEnteredEvent(GURL url) {
         if (url == null || !url.isValid()) return;
@@ -4644,7 +4704,7 @@ public abstract class BraveActivity extends ChromeActivity
      * bytecode changes.
      */
     public boolean maybeHandleUrlIntent(Intent intent) {
-        // browser.express/t/… and /view links open the shared take in the app, not the web page.
+        // Website /t/… and /view links open the shared take in the app, not the web page.
         if (ShareLinkOpener.maybeHandleIntent(this, intent)) return false;
 
         String appLinkAction = intent.getAction();
@@ -4921,7 +4981,7 @@ public abstract class BraveActivity extends ChromeActivity
         if (uri == null) return;
         String host = uri.getHost();
         String path = uri.getPath();
-        if (("browser.express".equals(host) || "www.browser.express".equals(host))
+        if (org.chromium.chrome.browser.browser_express_share.ShareLinks.isWebsiteHost(host)
                 && path != null && path.startsWith("/refer")) {
             String code = uri.getQueryParameter("code");
             if (code != null && !code.isEmpty()) {

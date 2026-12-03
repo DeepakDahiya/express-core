@@ -17,6 +17,7 @@ import org.chromium.chrome.browser.app.helpers.ProfileAvatar;
 import org.chromium.chrome.browser.browser_express_comments.KarmaEarned;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -246,6 +247,7 @@ public final class BrowserExpressProfileApi {
         URL url = new URL(API_BASE_URL + path);
         HttpURLConnection conn = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                 url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+        FeedSession.applyHeaders(conn);
         try {
             conn.setRequestMethod(method);
             conn.setConnectTimeout(TIMEOUT_MS);

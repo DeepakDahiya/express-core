@@ -28,6 +28,7 @@ import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -451,6 +452,7 @@ public final class CommentUploadManager {
         HttpURLConnection connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                 new URL(signed.getString("uploadUrl")),
                 NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+        FeedSession.applyHeaders(connection);
         job.mConnection = connection;
         try {
             connection.setRequestMethod("PUT");
@@ -578,6 +580,7 @@ public final class CommentUploadManager {
             throws IOException {
         HttpURLConnection connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                 new URL(url), NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+        FeedSession.applyHeaders(connection);
         connection.setRequestMethod("POST");
         connection.setDoOutput(true);
         connection.setUseCaches(false);

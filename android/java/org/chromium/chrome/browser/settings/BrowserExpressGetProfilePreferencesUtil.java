@@ -24,6 +24,7 @@ import org.chromium.chrome.browser.app.helpers.ProfileAvatar;
 import org.chromium.chrome.browser.browser_express_comments.KarmaEarned;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -108,6 +109,7 @@ public class BrowserExpressGetProfilePreferencesUtil {
             URL url = new URL(GET_PROFILE_URL);
             urlConnection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(urlConnection);
             urlConnection.setConnectTimeout(CONNECT_TIMEOUT_MS);
             urlConnection.setReadTimeout(READ_TIMEOUT_MS);
 

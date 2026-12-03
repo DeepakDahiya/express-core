@@ -10,6 +10,7 @@ import org.chromium.base.ThreadUtils;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -88,6 +89,7 @@ public class YouTubeInteractUtil {
                 URL url = new URL(YT_INTERACT_URL);
                 conn = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                         url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+                FeedSession.applyHeaders(conn);
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setUseCaches(false);

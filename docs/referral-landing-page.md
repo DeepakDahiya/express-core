@@ -1,6 +1,6 @@
 # Referral Landing Page Spec
 
-**Audience:** Frontend developer building `https://browser.express/refer`.
+**Audience:** Frontend developer building `https://www.getugc.app/refer`.
 **Owner:** [Android team contact]
 **Status:** Android client-side already implemented. Waiting on landing page + backend endpoints.
 
@@ -8,7 +8,7 @@
 
 ## 1. Goal
 
-Today our referral flow loses some installs because Google Play's Install Referrer API doesn't deliver the referral code 100% of the time (sideloads, transient Play Store failures, privacy-restricted regions, etc.). The Android app already has fallback logic for two extra signals — but those signals only exist if a landing page on `browser.express` captures them before the user reaches the Play Store.
+Today our referral flow loses some installs because Google Play's Install Referrer API doesn't deliver the referral code 100% of the time (sideloads, transient Play Store failures, privacy-restricted regions, etc.). The Android app already has fallback logic for two extra signals — but those signals only exist if a landing page on `www.getugc.app` captures them before the user reaches the Play Store.
 
 **This spec describes that landing page.**
 
@@ -19,9 +19,9 @@ After it ships, our referral flow will have **three independent attribution sign
 ## 2. The complete user flow (what we're building)
 
 ```
-1. Existing user shares: https://browser.express/refer?code=XXX
+1. Existing user shares: https://www.getugc.app/refer?code=XXX
 2. Friend taps the link on their phone
-3. Browser opens https://browser.express/refer?code=XXX  ← YOU ARE HERE
+3. Browser opens https://www.getugc.app/refer?code=XXX  ← YOU ARE HERE
 4. Landing page does three things in parallel:
      (a) POSTs fingerprint to backend     → backend stores (IP+UA+...) → code, 30 min TTL
      (b) Writes "express-ref:XXX" to clipboard
@@ -43,7 +43,7 @@ The landing page itself never needs to know whether attribution succeeds — it'
 The landing page is reached at:
 
 ```
-https://browser.express/refer?code=<CODE>
+https://www.getugc.app/refer?code=<CODE>
 ```
 
 **Query parameters:**
@@ -140,12 +140,12 @@ For best UX:
 
 ## 5. Already-installed users (Android App Links)
 
-When a user already has the app installed, tapping `https://browser.express/refer?code=XXX` should open **the app**, not the landing page. The app already has a deep-link handler for this — but Android only routes the link to the app if `browser.express` is verified as an App Link.
+When a user already has the app installed, tapping `https://www.getugc.app/refer?code=XXX` should open **the app**, not the landing page. The app already has a deep-link handler for this — but Android only routes the link to the app if `www.getugc.app` is verified as an App Link.
 
 **You must publish a Digital Asset Links file:**
 
 ```
-https://browser.express/.well-known/assetlinks.json
+https://www.getugc.app/.well-known/assetlinks.json
 ```
 
 Content (confirm `package_name` and `sha256_cert_fingerprints` with the Android team):
@@ -163,7 +163,7 @@ Content (confirm `package_name` and `sha256_cert_fingerprints` with the Android 
 ]
 ```
 
-**Verify after publishing:** https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://browser.express&relation=delegate_permission/common.handle_all_urls
+**Verify after publishing:** https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://www.getugc.app&relation=delegate_permission/common.handle_all_urls
 
 If verification succeeds, Android skips the landing page entirely for installed users. The landing page is only hit by users without the app — which is exactly when we want to capture the fingerprint and redirect to Play Store.
 
@@ -218,13 +218,13 @@ Keep the page essentially invisible:
 
 Before shipping, verify each manually:
 
-- [ ] Visit `https://browser.express/refer?code=TESTCODE1` on Android Chrome (app NOT installed).
+- [ ] Visit `https://www.getugc.app/refer?code=TESTCODE1` on Android Chrome (app NOT installed).
 - [ ] Network tab shows `POST /v1/referral/click` fired with the correct body.
 - [ ] Page redirects to `play.google.com/store/apps/details?id=<APP_PACKAGE_NAME>&referrer=referral_code%3DTESTCODE1`. Verify URL exactly.
 - [ ] Total time-on-page < 1.5s on a mid-tier Android.
-- [ ] Visit `https://browser.express/refer` (no code) → redirects to Play Store with **no** `referrer` param.
-- [ ] Visit `https://browser.express/refer?code=` → same as above.
-- [ ] Visit `https://browser.express/refer?code=<script>alert(1)</script>` → no XSS, redirects with no referrer.
+- [ ] Visit `https://www.getugc.app/refer` (no code) → redirects to Play Store with **no** `referrer` param.
+- [ ] Visit `https://www.getugc.app/refer?code=` → same as above.
+- [ ] Visit `https://www.getugc.app/refer?code=<script>alert(1)</script>` → no XSS, redirects with no referrer.
 - [ ] After user gesture, clipboard contains `express-ref:TESTCODE1`. (Test in browser devtools — read clipboard from console.)
 - [ ] Publish `assetlinks.json`, then verify with the Google API URL in §5.
 - [ ] After App Link verification, tapping the link with the app installed opens the app directly. (Android team will confirm the app receives the code via the deep-link path.)
@@ -237,7 +237,7 @@ Before shipping, verify each manually:
 1. What's the existing share flow generating the link? Confirm callers pass `?code=` (not `?ref=` or some other name) so we don't have a mismatch.
 2. Is `api.browser.express` the right backend host, or are we using a different domain for the referral API? Confirm with backend team.
 3. Will the landing page be a static HTML file, an SSR route in an existing app, or a Cloudflare Worker? (Affects how server-side IP reading works.)
-4. Should we also support `https://browser.express/refer/<CODE>` (path-based) as an alias? Not required — `?code=` is the canonical form — but cheap to add if we want short-link aesthetics.
+4. Should we also support `https://www.getugc.app/refer/<CODE>` (path-based) as an alias? Not required — `?code=` is the canonical form — but cheap to add if we want short-link aesthetics.
 
 ---
 

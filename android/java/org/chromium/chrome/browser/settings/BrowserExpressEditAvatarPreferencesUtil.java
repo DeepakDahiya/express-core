@@ -22,6 +22,7 @@ import org.chromium.chrome.browser.ntp_background_images.NTPBackgroundImagesBrid
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
+import org.chromium.chrome.browser.ntp.FeedSession;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -111,6 +112,7 @@ public class BrowserExpressEditAvatarPreferencesUtil {
             URL url = new URL(EDIT_AVATAR_URL);
             urlConnection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(urlConnection);
             urlConnection.setDoOutput(true);
             urlConnection.setRequestMethod("PATCH");
             urlConnection.setUseCaches(false);

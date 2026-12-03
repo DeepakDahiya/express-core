@@ -138,6 +138,7 @@ public class NtpTickerUtil {
             URL url = new URL(TICKER_URL);
             conn = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
                     url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            FeedSession.applyHeaders(conn);
             conn.setRequestMethod("GET");
             conn.setUseCaches(false);
             conn.setRequestProperty("Content-Type", "application/json");

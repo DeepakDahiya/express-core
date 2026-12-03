@@ -13,7 +13,6 @@ import androidx.annotation.Nullable;
 
 import org.chromium.base.ContextUtils;
 import org.chromium.base.Log;
-import org.chromium.chrome.browser.browser_express_generate_username.BrowserExpressClaimUsernameUtil;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 import org.chromium.chrome.browser.util.PackageUtils;
@@ -74,21 +73,16 @@ public final class WalkthroughState {
 
     /**
      * The current step, deciding on the first call whether this install gets a walkthrough: a
-     * first launch in India only.
+     * first launch, in any country.
      */
     public static String step() {
         String step = prefs().getString(KEY_STEP, null);
         if (step != null) return step;
         Context context = ContextUtils.getApplicationContext();
-        boolean firstLaunch =
-                SHOW_TO_EXISTING_INSTALLS || PackageUtils.isFirstInstall(context);
-        // The same India test as the sign-in gate (device region IN or Asia/Kolkata time zone).
-        boolean inIndia = BrowserExpressClaimUsernameUtil.shouldRequireManualAuth();
-        boolean starts = firstLaunch && inIndia;
+        boolean starts = SHOW_TO_EXISTING_INSTALLS || PackageUtils.isFirstInstall(context);
         step = starts ? STEP_SEARCH : STEP_DONE;
-        // In release logs (cr_Walkthrough): an install updated over an older one never gets it,
-        // nor one outside India.
-        Log.i(TAG, "First read: fresh install %b, India %b, walkthrough %s", firstLaunch, inIndia,
+        // In release logs (cr_Walkthrough): an install updated over an older one never gets it.
+        Log.i(TAG, "First read: fresh install %b, walkthrough %s", starts,
                 starts ? "starts" : "skipped");
         SharedPreferences.Editor editor = prefs().edit().putString(KEY_STEP, step);
         // An install that never had the walkthrough doesn't get its bonus tip either.
@@ -131,8 +125,9 @@ public final class WalkthroughState {
     }
 
     /**
-     * A post's stream is opening: the featured post from "Dive in", or any post the reader picked
-     * after "Pick another post". The video step takes over from here.
+     * A post's stream is opening: the featured post from "Dive in" (or from a tap on its video,
+     * which opens full screen over the stream), or any post the reader picked after "Pick another
+     * post". The video step takes over from here, once the stream shows uncovered.
      */
     public static void onPostOpened(String how, @Nullable String postId) {
         if (!STEP_POST.equals(step())) return;
@@ -149,9 +144,25 @@ public final class WalkthroughState {
     }
 
     /**
+     * The reader got to a vertical video in a stream on their own while the walkthrough was still
+     * on the Home. Usually they tapped a video post while a Home step had stepped aside (the feed
+     * was slow, a step was resuming), so the post's video opened full screen and its comments came
+     * up under it. The walkthrough moves on to the video step there, so it doesn't sit on a Home
+     * step the reader has already gone past.
+     */
+    static void onStreamReachedFromHome() {
+        String step = step();
+        if (!isOnHome()) return;
+        setStep(STEP_VIDEO);
+        Log.i(TAG, "Stream reached from Home step %s: on to the video step", step);
+        PostHogUtil.capture(PostHogEventKeys.WALKTHROUGH_ACTION, "step", step, "action",
+                "reached_stream");
+    }
+
+    /**
      * QA only (Settings › Developer options › QA Preferences): the walkthrough starts over as on
-     * a fresh install, bonus tip included, the next time the Home is on screen. It skips the India
-     * check, so testers anywhere can run it. Readers get no replay (README §5).
+     * a fresh install, bonus tip and the video viewer's swipe hint included, the next time the
+     * Home is on screen. Readers get no replay (README §5).
      */
     public static void replayForQa() {
         prefs().edit()
@@ -161,6 +172,7 @@ public final class WalkthroughState {
                 .apply();
         sPickingPost = false;
         sFinishedAtMs = -1;
+        ViewerSwipeHint.resetForQa();
         Log.i(TAG, "Replay requested from QA Preferences");
     }
 

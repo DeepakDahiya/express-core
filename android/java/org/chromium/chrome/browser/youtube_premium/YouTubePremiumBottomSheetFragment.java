@@ -609,11 +609,15 @@ public class YouTubePremiumBottomSheetFragment extends BottomSheetDialogFragment
         // Routes through the landing page, which captures a device fingerprint +
         // writes a clipboard token before redirecting to Play Store with the same
         // referral code. See docs/referral-landing-page.md.
-        // NOTE: use the www host. The apex (browser.express) 308-redirects to www,
+        // NOTE: use the www host. The apex (getugc.app) 308-redirects to www,
         // and Android App Link verification does NOT follow redirects, so an apex
         // link never verifies against assetlinks.json and would open in a browser
-        // instead of the app. www.browser.express serves assetlinks.json directly.
-        String referralLink = "https://www.browser.express/refer?code=" + referralCode;
+        // instead of the app. www.getugc.app serves assetlinks.json directly.
+        String referralLink =
+                "https://"
+                        + org.chromium.chrome.browser.browser_express_share.ShareLinks.HOST
+                        + "/refer?code="
+                        + referralCode;
 
         String shareText = getString(R.string.youtube_premium_share_text, referralLink);
 
