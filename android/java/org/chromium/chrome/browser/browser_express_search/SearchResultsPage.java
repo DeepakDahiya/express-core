@@ -36,6 +36,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.widget.NestedScrollView;
 
 import org.chromium.chrome.R;
+import org.chromium.chrome.browser.app.BraveActivity;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -408,7 +409,23 @@ public final class SearchResultsPage extends FrameLayout {
                 mHandler.removeCallbacks(mLoadTimeout);
                 showFailure(offline);
             }
+
+            @Override
+            public void onDisabled() {
+                if (mClosing) return;
+                mHandler.removeCallbacks(mLoadTimeout);
+                // AI search was switched off: back to the website, then the page's own comments.
+                closeIntoButton(SearchResultsPage::openPageComments);
+            }
         });
+    }
+
+    private static void openPageComments() {
+        try {
+            BraveActivity.getBraveActivity().showCommentsBottomSheet();
+        } catch (BraveActivity.BraveActivityNotFoundException e) {
+            // No activity to show them in.
+        }
     }
 
     /** Builds the page for {@code result}: the case's hero, then its sheet. */

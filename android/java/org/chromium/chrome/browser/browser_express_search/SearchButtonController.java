@@ -27,10 +27,12 @@ import androidx.annotation.Nullable;
 
 import org.chromium.base.ContextUtils;
 import org.chromium.chrome.R;
+import org.chromium.chrome.browser.browser_express_config.BrowserExpressConfigUtil;
 import org.chromium.chrome.browser.browser_express_comments.Comment;
 import org.chromium.chrome.browser.browser_express_comments.CommentVideoFrames;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 import org.chromium.chrome.browser.tab.Tab;
+import org.chromium.ui.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,6 +70,9 @@ public final class SearchButtonController implements SearchResultsPage.Host {
 
         /** Hides the ordinary badge and "+" and stops the icon's wiggle. */
         void hideNormalBadges();
+
+        /** Fetches the current page's own comment count, as on any other page. */
+        void refreshPageCount();
     }
 
     /** An answer later than this after the first paint shows the final state, unanimated. */
@@ -162,6 +167,11 @@ public final class SearchButtonController implements SearchResultsPage.Host {
     /** The Comments button was tapped. Returns whether it opened the search results. */
     public boolean handleClick() {
         if (mQuery == null) return false;
+        if (!BrowserExpressConfigUtil.isAiSearchEnabled()) {
+            // Switched off since this search opened: the page's own comments, as anywhere else.
+            switchOff();
+            return false;
+        }
         Activity activity = ContextUtils.activityFromContext(mPill.bar.getContext());
         if (activity == null) return false;
         if (mFanStarted && !mEngagedReported) {
@@ -237,6 +247,14 @@ public final class SearchButtonController implements SearchResultsPage.Host {
         if (mConversationQuery != null) mStarted.remove(SearchUgcClient.key(mConversationQuery));
         if (mLives != null) mLives.cancel();
         mLives = null;
+        if (!BrowserExpressConfigUtil.isAiSearchEnabled()) {
+            // Switched off on the server mid-post: Retry would only fail again.
+            Context context = mPill.bar.getContext();
+            Toast.makeText(context, R.string.browser_express_search_post_failed,
+                    Toast.LENGTH_SHORT).show();
+            switchOff();
+            return;
+        }
         // The button goes back to what it showed before the send.
         LookState before = mBeforeLives;
         if (before != null && isCurrentQuery(mConversationQuery)) restore(before);
@@ -277,6 +295,8 @@ public final class SearchButtonController implements SearchResultsPage.Host {
     // ---------------------------------------------------------------------------------------------
 
     private static @Nullable String searchQueryOf(@Nullable Tab tab) {
+        // Switched off on the server (GET /v1/public/config enableAiSearch): no search mode.
+        if (!BrowserExpressConfigUtil.isAiSearchEnabled()) return null;
         if (tab == null || tab.isIncognito() || tab.isNativePage() || tab.getUrl() == null
                 || tab.getUrl().isEmpty()) {
             return null;
@@ -319,7 +339,22 @@ public final class SearchButtonController implements SearchResultsPage.Host {
             public void onFailed(boolean offline) {
                 // Stays "add comment"; a tap opens the page, which retries.
             }
+
+            @Override
+            public void onDisabled() {
+                if (isCurrentQuery(query)) switchOff();
+            }
         });
+    }
+
+    /**
+     * AI search is switched off (the server said so, or the config changed while on a search):
+     * the button becomes the page's own comments with its own count.
+     */
+    private void switchOff() {
+        if (mQuery == null) return;
+        leaveSearch();
+        mNormal.refreshPageCount();
     }
 
     private void leaveSearch() {

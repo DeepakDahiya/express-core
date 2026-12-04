@@ -35,6 +35,7 @@ public class BrowserExpressConfigUtil {
     public static final String PREF_YOUTUBE_PREMIUM_COOLDOWN = "browser_express_youtube_premium_cooldown";
     public static final String PREF_LAST_CONFIG_CHECK = "browser_express_last_config_check";
     public static final String PREF_ENABLE_PUSH_NOTIFICATIONS = "browser_express_enable_push_notifications";
+    public static final String PREF_ENABLE_AI_SEARCH = "browser_express_enable_ai_search";
 
     public static void fetchConfigIfNeeded() {
         long lastCheck = ChromeSharedPreferences.getInstance().readLong(PREF_LAST_CONFIG_CHECK, 0);
@@ -77,12 +78,15 @@ public class BrowserExpressConfigUtil {
                     long youtubePremiumCooldown = json.optLong("youtubePremiumCooldown", 30000);
                     // Off until the server flips it: client-side gate for FCM like/reply pushes.
                     boolean enablePushNotifications = json.optBoolean("enablePushNotifications", false);
+                    // Off until the server turns it on: the AI search on web search results.
+                    boolean enableAiSearch = json.optBoolean("enableAiSearch", false);
 
                     ChromeSharedPreferences.getInstance().writeBoolean(PREF_ENABLE_DEFAULT_BROWSER, enableDefaultBrowser);
                     ChromeSharedPreferences.getInstance().writeBoolean(PREF_ENABLE_YOUTUBE_PREMIUM, enableYouTubePremium);
                     ChromeSharedPreferences.getInstance().writeLong(PREF_NTP_LAUNCH_DELAY, ntpLaunchDelay);
                     ChromeSharedPreferences.getInstance().writeLong(PREF_YOUTUBE_PREMIUM_COOLDOWN, youtubePremiumCooldown);
                     ChromeSharedPreferences.getInstance().writeBoolean(PREF_ENABLE_PUSH_NOTIFICATIONS, enablePushNotifications);
+                    ChromeSharedPreferences.getInstance().writeBoolean(PREF_ENABLE_AI_SEARCH, enableAiSearch);
                     ChromeSharedPreferences.getInstance().writeLong(PREF_LAST_CONFIG_CHECK, System.currentTimeMillis());
 
                     Log.i(TAG, "Config updated: defaultBrowser=" + enableDefaultBrowser + ", ytPremium=" + enableYouTubePremium);
@@ -115,6 +119,23 @@ public class BrowserExpressConfigUtil {
 
     public static boolean isPushNotificationsEnabled() {
         return ChromeSharedPreferences.getInstance().readBoolean(PREF_ENABLE_PUSH_NOTIFICATIONS, false);
+    }
+
+    /**
+     * The AI search on web search results (browser_express_search). Off, the Comments button
+     * there is the page's own comments, as on every other page. Off until the server's config
+     * turns it on.
+     */
+    public static boolean isAiSearchEnabled() {
+        return ChromeSharedPreferences.getInstance().readBoolean(PREF_ENABLE_AI_SEARCH, false);
+    }
+
+    /**
+     * Records what a /v1/search response said, so switching it off on the server reaches the app
+     * at its next search rather than its next config refresh.
+     */
+    public static void setAiSearchEnabled(boolean enabled) {
+        ChromeSharedPreferences.getInstance().writeBoolean(PREF_ENABLE_AI_SEARCH, enabled);
     }
 
     public static long getYouTubePremiumCooldown() {

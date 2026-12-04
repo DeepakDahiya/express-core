@@ -18,6 +18,7 @@ import org.chromium.base.ThreadUtils;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.browser.InternetConnection;
 import org.chromium.chrome.browser.app.BraveActivity;
+import org.chromium.chrome.browser.browser_express_config.BrowserExpressConfigUtil;
 import org.chromium.chrome.browser.ntp.BrowserExpressGetPostsUtil;
 import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.chrome.browser.ntp.Post;
@@ -57,6 +58,12 @@ public final class SearchUgcClient {
 
         /** {@code offline}: the device has no connection, rather than the call failing. */
         void onFailed(boolean offline);
+
+        /**
+         * The server has AI search switched off. The app's flag is already off; the caller goes
+         * back to the page's own comments.
+         */
+        void onDisabled();
     }
 
     public interface ConversationCallback {
@@ -121,11 +128,16 @@ public final class SearchUgcClient {
                 .build().toString();
         AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
             JSONObject response = request("GET", url, null, token);
-            SearchUgc result = SearchUgc.parse(response);
+            boolean disabled = isDisabled(response);
+            SearchUgc result = disabled ? null : SearchUgc.parse(response);
             ThreadUtils.postOnUiThread(() -> {
                 List<LoadCallback> callbacks = mInFlight.remove(k);
                 if (callbacks == null) return;
-                if (result != null) {
+                if (disabled) {
+                    BrowserExpressConfigUtil.setAiSearchEnabled(false);
+                    mCache.clear();
+                    for (LoadCallback cb : callbacks) cb.onDisabled();
+                } else if (result != null) {
                     mCache.put(k, result);
                     for (LoadCallback cb : callbacks) cb.onLoaded(result);
                 } else {
@@ -190,8 +202,10 @@ public final class SearchUgcClient {
             final Post parsed = post;
             final boolean created = response != null && response.optBoolean("created", true);
             final String error = response != null ? response.optString("error", "") : "";
+            final boolean disabled = isDisabled(response);
             ThreadUtils.postOnUiThread(() -> {
                 invalidate(query);
+                if (disabled) BrowserExpressConfigUtil.setAiSearchEnabled(false);
                 if (!postId.isEmpty()) {
                     callback.onStarted(postId, parsed, created);
                 } else {
@@ -199,6 +213,11 @@ public final class SearchUgcClient {
                 }
             });
         });
+    }
+
+    /** The server answered with AI search switched off ({@code enabled: false}). */
+    private static boolean isDisabled(@Nullable JSONObject response) {
+        return response != null && response.has("enabled") && !response.optBoolean("enabled", true);
     }
 
     private static @Nullable String accessToken() {
@@ -247,6 +266,7 @@ public final class SearchUgcClient {
                 JSONObject failed = new JSONObject();
                 failed.put("success", false);
                 failed.put("error", json.optString("error", ""));
+                if (json.has("enabled")) failed.put("enabled", json.optBoolean("enabled", true));
                 return failed;
             }
             return json;

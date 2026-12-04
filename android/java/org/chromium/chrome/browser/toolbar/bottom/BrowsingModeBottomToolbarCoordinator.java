@@ -284,6 +284,15 @@ public class BrowsingModeBottomToolbarCoordinator {
                                 mCommentsJoin.setVisibility(View.GONE);
                                 mCommentsIconMotion.setEnabled(false);
                             }
+
+                            @Override
+                            public void refreshPageCount() {
+                                Tab tab = mTabProvider.get();
+                                if (tab == null || tab.getUrl() == null || tab.getUrl().isEmpty()) {
+                                    return;
+                                }
+                                updateCommentCountForUrl(tab.getUrl().getSpec());
+                            }
                         });
 
         mNewTabButton = mToolbarRoot.findViewById(R.id.bottom_new_tab_button);
