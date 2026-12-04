@@ -156,7 +156,7 @@ public class BrowserExpressGetCommentsUtil {
      * youtubeId/youtubeAuthorName/youtubeAvatarUrl may be present) or a normal native row.
      * Tolerates JSON null in any optional field. Returns null on hard parse errors.
      */
-    private static Comment parseCommentSafe(JSONObject obj) {
+    public static Comment parseCommentSafe(JSONObject obj) {
         if (obj == null) return null;
         try {
             String id = obj.getString("_id");

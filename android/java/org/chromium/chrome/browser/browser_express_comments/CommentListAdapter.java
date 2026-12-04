@@ -493,7 +493,10 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
 
             if (mTimeText != null) {
                 long createdAtMs = comment.getCreatedAtMs();
-                if (createdAtMs > 0) {
+                if (comment.getStreamLabel() != null) {
+                    mTimeText.setText(comment.getStreamLabel());
+                    mTimeText.setVisibility(View.VISIBLE);
+                } else if (createdAtMs > 0) {
                     mTimeText.setText(PostListAdapter.formatAge(
                             context, createdAtMs, System.currentTimeMillis()));
                     mTimeText.setVisibility(View.VISIBLE);

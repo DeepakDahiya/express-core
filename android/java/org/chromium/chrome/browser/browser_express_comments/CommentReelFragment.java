@@ -133,6 +133,8 @@ public class CommentReelFragment extends Fragment {
      * replies page. The next pack opens on the page holding it.
      */
     private @Nullable String mRestoreAnchorCommentId;
+    /** Where a social search stream's lead take sat before it was moved first; -1 for none. */
+    private int mLeadFrom = -1;
 
     /**
      * Counts packs. The second half of a pack that opened on a reel (the pages behind it) checks
@@ -429,6 +431,11 @@ public class CommentReelFragment extends Fragment {
     }
 
     private void fetchComments() {
+        BrowserExpressCommentsBottomSheetFragment streamSheet = sheet();
+        if (streamSheet != null && streamSheet.isTakesStream()) {
+            showGivenTakes(streamSheet.streamTakesJson());
+            return;
+        }
         try {
             BraveActivity activity = BraveActivity.getBraveActivity();
             String accessToken = activity.getAccessToken();
@@ -445,6 +452,61 @@ public class CommentReelFragment extends Fragment {
             }
         } catch (BraveActivity.BraveActivityNotFoundException e) {
             Log.e(TAG, "BraveActivity not available, cannot load comments", e);
+        }
+    }
+
+    /**
+     * A social search stream (case 1): the takes it was given, from several posts, instead of a
+     * post's or page's comments. Posted, so the pager is set up as for a fetch.
+     */
+    private void showGivenTakes(@Nullable String json) {
+        List<Comment> takes = new ArrayList<>();
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(json != null ? json : "[]");
+            for (int i = 0; i < array.length(); i++) {
+                Comment take = BrowserExpressGetCommentsUtil.parseCommentSafe(
+                        array.optJSONObject(i));
+                if (take != null) takes.add(take);
+            }
+        } catch (org.json.JSONException e) {
+            Log.e(TAG, "Bad takes for the stream: " + e);
+        }
+        if (mPager == null) return;
+        mPager.post(() -> {
+            if (!isAdded()) return;
+            mGetCommentsCallback.getCommentsTotals(takes.size(), -1, null);
+            mGetCommentsCallback.getCommentsSuccessful(takes, null, null);
+        });
+    }
+
+    /**
+     * A social search stream's own order: the take it was opened on first, the rest after it in
+     * their order; the founder's takes say "Started this conversation".
+     */
+    private void applyStreamOrder() {
+        BrowserExpressCommentsBottomSheetFragment streamSheet = sheet();
+        if (streamSheet == null) return;
+        String lead = streamSheet.streamLeadTakeId();
+        mLeadFrom = -1;
+        if (lead != null) {
+            for (int i = 0; i < mComments.size(); i++) {
+                if (lead.equals(mComments.get(i).getId())) {
+                    if (i > 0) {
+                        mComments.add(0, mComments.remove(i));
+                        mLeadFrom = i;
+                    }
+                    break;
+                }
+            }
+        }
+        String founder = streamSheet.streamFounderId();
+        if (founder != null && getContext() != null) {
+            String label = getString(R.string.browser_express_search_started_conversation);
+            for (Comment comment : mComments) {
+                if (comment.getUser() != null && founder.equals(comment.getUser().getId())) {
+                    comment.setStreamLabel(label);
+                }
+            }
         }
     }
 
@@ -466,6 +528,7 @@ public class CommentReelFragment extends Fragment {
                         List<Comment> comments, Comment parentComment, Comment grandParentComment) {
                     mComments.clear();
                     if (comments != null) mComments.addAll(comments);
+                    applyStreamOrder();
                     mCommentsLoaded = true;
                     // Opened from a card's "new takes": the first pack lands on the first of them.
                     if (mRestoreAnchorCommentId == null) mRestoreAnchorCommentId = openingAnchor();
@@ -720,7 +783,10 @@ public class CommentReelFragment extends Fragment {
         mDepthRow.setVisibility(View.VISIBLE);
         // The deepest the reader gets is the story's comments_open scroll depth.
         BrowserExpressCommentsBottomSheetFragment sheet = sheet();
-        if (sheet != null) sheet.noteScrollDepth(seen / (double) total);
+        if (sheet != null) {
+            sheet.noteScrollDepth(seen / (double) total);
+            sheet.noteStreamPosition(seen, total);
+        }
     }
 
     /**
@@ -734,7 +800,19 @@ public class CommentReelFragment extends Fragment {
             CommentSlide slide = mAdapter.getSlide(i);
             if (slide != null) seen += slide.getItemCount();
         }
-        return Math.max(1, Math.min(seen, mComments.size()));
+        return streamNumber(Math.max(1, Math.min(seen, mComments.size())));
+    }
+
+    /**
+     * The take's own place in the stream for the {@code seen}th one shown: a social search stream
+     * opened on a take plays it first, then #1, #2… without it, and still counts each take by
+     * its place ("3 / 214", then "1 / 214"). Unchanged otherwise.
+     */
+    private int streamNumber(int seen) {
+        if (mLeadFrom < 0) return seen;
+        int shown = seen - 1;
+        if (shown == 0) return mLeadFrom + 1;
+        return shown <= mLeadFrom ? shown : seen;
     }
 
     /**
@@ -825,6 +903,11 @@ public class CommentReelFragment extends Fragment {
      */
     private @Nullable String openingAnchor() {
         BrowserExpressCommentsBottomSheetFragment sheet = sheet();
+        // A social search stream resuming at the take the reader got to (1-based).
+        int openAt = sheet != null ? sheet.takeStreamOpenAtIndex() : 0;
+        if (openAt > 0 && !mComments.isEmpty()) {
+            return mComments.get(Math.min(openAt, mComments.size()) - 1).getId();
+        }
         String target = sheet != null ? sheet.getLastOpenedRepliesForCommentId() : null;
         if (target == null) return null;
         sheet.clearLastOpenedRepliesForCommentId();

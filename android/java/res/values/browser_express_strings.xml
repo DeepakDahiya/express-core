@@ -576,16 +576,6 @@
     <!-- A take's ⋮ menu "Not interested": the server hides the whole story for the reader. -->
     <string name="browser_express_take_not_interested_done">Got it. You won\'t see this story in your feed again.</string>
 
-    <!-- "Why this post" on a card, built from its kind in a non-English interface. -->
-    <string name="browser_express_why_pinned">Picked by the editors</string>
-    <string name="browser_express_why_explore">Something new to try</string>
-    <string name="browser_express_why_story">New takes on a story you watched</string>
-    <string name="browser_express_why_interest">Based on what you watch</string>
-    <string name="browser_express_why_interest_topic">Because you watch %1$s</string>
-    <string name="browser_express_why_new">New story</string>
-    <string name="browser_express_why_trending">Popular with readers</string>
-    <string name="browser_express_why_popular">In today\'s news</string>
-
     <!-- Settings › Your feed: muted topics and hashtags, and Reset my feed. -->
     <string name="browser_express_feed_settings_title">Your feed</string>
     <string name="browser_express_feed_settings_summary">Muted topics and hashtags, reset your feed</string>

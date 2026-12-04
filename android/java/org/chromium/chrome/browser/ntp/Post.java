@@ -38,7 +38,7 @@ public class Post{
     private @Nullable String requestId;
     private int pageIndex = -1;
     private int feedPosition = -1;
-    private @Nullable Why why;
+    private List<String> matchedWords = new ArrayList<>();
 
     public Post(String _id, String content, String type, String title, String imageUrl, String url, int upvoteCount, int downvoteCount, int commentCount, String publisherName, String publisherImageUrl, Boolean redirect, Boolean showFull, Vote vote, SubPost subPost) {  
         this._id = _id;  
@@ -241,29 +241,15 @@ public class Post{
         return FeedSlot.of(this.requestId, this.feedPosition);
     }
 
-    /** Why the reader's own feed shows this post ("why this post"), or null. */
-    public @Nullable Why getWhy() {
-        return this.why;
-    }
-
-    public void setWhy(@Nullable Why why) {
-        this.why = why;
-    }
-
     /**
-     * The "why this post" line of a post in a reader's personalized feed: {@code kind} (pinned,
-     * explore, story, interest, new, trending, popular), the {@code topic} it names if any, and
-     * the server's English {@code text}.
+     * The search words a social-search page marks in this post's caption (wasabi marker); empty
+     * everywhere else.
      */
-    public static final class Why {
-        public final String kind;
-        public final @Nullable String topic;
-        public final String text;
+    public List<String> getMatchedWords() {
+        return matchedWords;
+    }
 
-        public Why(String kind, @Nullable String topic, String text) {
-            this.kind = kind;
-            this.topic = topic;
-            this.text = text;
-        }
+    public void setMatchedWords(@Nullable List<String> words) {
+        matchedWords = words != null ? words : new ArrayList<>();
     }
 }

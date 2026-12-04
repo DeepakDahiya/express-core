@@ -16,6 +16,8 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 public class Comment{
+    /** A social search stream's label in place of the age (see {@link #getStreamLabel}). */
+    private @androidx.annotation.Nullable String streamLabel;
     private String _id;
     private final String content;
     private final int upvoteCount;
@@ -419,6 +421,15 @@ public class Comment{
 
     public String getYoutubeAvatarUrl() { return youtubeAvatarUrl; }
     public void setYoutubeAvatarUrl(String url) { this.youtubeAvatarUrl = url; }
+
+    /** Shown where the comment's age would be, e.g. "Started this conversation"; or null. */
+    public @androidx.annotation.Nullable String getStreamLabel() {
+        return streamLabel;
+    }
+
+    public void setStreamLabel(@androidx.annotation.Nullable String label) {
+        streamLabel = label;
+    }
 
     public String getMediaImageUrl() {  
         return this.mediaImageUrl;  

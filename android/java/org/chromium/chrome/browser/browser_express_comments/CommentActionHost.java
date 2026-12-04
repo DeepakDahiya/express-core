@@ -44,6 +44,11 @@ public interface CommentActionHost {
     /** Opens "Add your take", a new take on what the comments are about (never a reply). */
     void openTakeComposer();
 
+    /** Whether "Add your take" is offered at all (not on a social search's mixed takes). */
+    default boolean canAddTake() {
+        return true;
+    }
+
     /** What the way into "Add your take" says to accessibility: "Add your take to {topic}". */
     CharSequence takeEntryLabel();
 

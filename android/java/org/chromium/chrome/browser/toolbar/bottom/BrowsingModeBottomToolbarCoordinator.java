@@ -86,6 +86,7 @@ import org.chromium.url.GURL;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
 import org.chromium.chrome.browser.settings.PostHogUtil;
 import org.chromium.chrome.browser.app.helpers.ProfileAvatar;
+import org.chromium.chrome.browser.browser_express_search.SearchButtonController;
 import android.content.pm.PackageInfo;
 import java.io.UnsupportedEncodingException;
 import org.json.JSONException;
@@ -112,6 +113,8 @@ public class BrowsingModeBottomToolbarCoordinator {
     private final View mCommentsJoin;
     private final CommentsBarIconMotion mCommentsIconMotion;
     private int mCommentCount;
+    /** The button on a web search's results page (handoff search results, spec/02). */
+    private SearchButtonController mSearchButton;
     private @Nullable ValueAnimator mCommentCountAnimator;
 
     private static final String PREF_PIP_INTRO_SHOWN_COUNT = "pip_intro_shown_count";
@@ -244,13 +247,16 @@ public class BrowsingModeBottomToolbarCoordinator {
                 mCommentsButton.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
                 try {
                     BraveActivity activity = BraveActivity.getBraveActivity();
+                    boolean search = mSearchButton != null && mSearchButton.isActive();
                     // Which page's comments (see PostHogUtil.pageProperties); nothing about incognito tabs.
                     Tab tab = activity.getActivityTab();
                     if (tab != null && !tab.isIncognito()) {
                         JSONObject payload = PostHogUtil.pageProperties(tab.getUrl());
-                        payload.put("type", "page");
+                        payload.put("type", search ? "search" : "page");
                         PostHogUtil.capture(PostHogEventKeys.BOTTOM_SHEET_CLICKED, payload);
                     }
+                    // On a web search's results the button opens UGC's answer for the search.
+                    if (search && mSearchButton.handleClick()) return;
                     activity.showCommentsBottomSheet();
                 } catch (BraveActivity.BraveActivityNotFoundException e) {
                 } catch (Exception e) {
@@ -259,6 +265,26 @@ public class BrowsingModeBottomToolbarCoordinator {
             };
             mCommentsButton.setOnClickListener(commentsClickHandler);
         }
+        mSearchButton =
+                new SearchButtonController(
+                        mToolbarRoot,
+                        new SearchButtonController.NormalBar() {
+                            @Override
+                            public void showNormalCount(int count) {
+                                applyCommentCount(count);
+                            }
+
+                            @Override
+                            public void hideNormalBadges() {
+                                if (mCommentCountAnimator != null) {
+                                    mCommentCountAnimator.cancel();
+                                    mCommentCountAnimator = null;
+                                }
+                                mCommentCountBadge.setVisibility(View.GONE);
+                                mCommentsJoin.setVisibility(View.GONE);
+                                mCommentsIconMotion.setEnabled(false);
+                            }
+                        });
 
         mNewTabButton = mToolbarRoot.findViewById(R.id.bottom_new_tab_button);
 
@@ -347,6 +373,7 @@ public class BrowsingModeBottomToolbarCoordinator {
             @Override
             public void onPageLoadFinished(Tab tab, GURL url) {
                 updateYouTubePipButtonVisibility(tab);
+                mSearchButton.onUrlChanged(tab, true);
                 updateCommentCountForUrl(url.getSpec());
                 updateYouTubeControlsLock(url.getSpec());
             }
@@ -354,6 +381,7 @@ public class BrowsingModeBottomToolbarCoordinator {
             @Override
             public void onLoadStopped(Tab tab, boolean toDifferentDocument) {
                 updateYouTubePipButtonVisibility(tab);
+                mSearchButton.onUrlChanged(tab, true);
                 if (tab.getUrl() != null && !tab.getUrl().isEmpty()) {
                     updateCommentCountForUrl(tab.getUrl().getSpec());
                     updateYouTubeControlsLock(tab.getUrl().getSpec());
@@ -363,11 +391,18 @@ public class BrowsingModeBottomToolbarCoordinator {
             @Override
             public void onUrlUpdated(Tab tab) {
                 updateYouTubePipButtonVisibility(tab);
+                mSearchButton.onUrlChanged(tab, !tab.isLoading());
                 if (tab.getUrl() != null && !tab.getUrl().isEmpty()) {
                     updateCommentCountForUrl(tab.getUrl().getSpec());
                     updateYouTubeControlsLock(tab.getUrl().getSpec());
                 }
                 firePageVisitedPostHog(tab);
+            }
+
+            @Override
+            public void didFirstVisuallyNonEmptyPaint(Tab tab) {
+                // The search button's animations wait for the results to have painted.
+                mSearchButton.onPaint(tab);
             }
         };
 
@@ -380,6 +415,7 @@ public class BrowsingModeBottomToolbarCoordinator {
             mPipIntroActiveOnCurrentPage = false;
             mLastFetchedPreviewVideoId = null;
             dismissLockPhoneTutorialDialog();
+            mSearchButton.onUrlChanged(tab, tab != null && !tab.isLoading());
             if (tab != null) {
                 tab.addObserver(mPipTabObserver);
                 updateYouTubePipButtonVisibility(tab);
@@ -401,6 +437,7 @@ public class BrowsingModeBottomToolbarCoordinator {
             mCurrentObservedTab = initialTab;
             initialTab.addObserver(mPipTabObserver);
             updateYouTubePipButtonVisibility(initialTab);
+            mSearchButton.onUrlChanged(initialTab, !initialTab.isLoading());
             if (initialTab.getUrl() != null && !initialTab.getUrl().isEmpty()) {
                 updateCommentCountForUrl(initialTab.getUrl().getSpec());
                 updateYouTubeControlsLock(initialTab.getUrl().getSpec());
@@ -1135,6 +1172,7 @@ public class BrowsingModeBottomToolbarCoordinator {
             activity.setPageCommentCountSink(null);
         }
         disarmCongratsReturnListener();
+        mSearchButton.destroy();
         // Cancel any in-flight step-1 countdown by clearing its target so the
         // next pending tick bails instead of backgrounding a torn-down activity.
         mCurrentLockPhoneDialog = null;
@@ -1367,10 +1405,19 @@ public class BrowsingModeBottomToolbarCoordinator {
 
 
     /**
+     * The page's comment count from any writer (the fetch, the sink, YouTube). Ignored on a web
+     * search's results page, where the button shows the search's own state.
+     */
+    private void setCommentCount(int count) {
+        if (mSearchButton != null && mSearchButton.isActive()) return;
+        applyCommentCount(count);
+    }
+
+    /**
      * Shows {@code count} on the floating bar: a count badge and the icon's wiggle once the page
      * has comments, a "+" badge while it has none.
      */
-    private void setCommentCount(int count) {
+    private void applyCommentCount(int count) {
         if (mCommentCountAnimator != null) {
             mCommentCountAnimator.cancel();
             mCommentCountAnimator = null;
@@ -1410,6 +1457,7 @@ public class BrowsingModeBottomToolbarCoordinator {
     private void refreshPageEngagement() {
         Tab tab = mTabProvider.get();
         if (tab == null || tab.getUrl() == null || mCurrentPreviewVideoId != null) return;
+        if (mSearchButton != null && mSearchButton.isActive()) return;
         String url = tab.getUrl().getSpec();
         if (!url.startsWith("http://") && !url.startsWith("https://")) return;
         new BrowserExpressGetFirstCommentsUtil.GetFirstCommentsWorkerTask(
@@ -1494,6 +1542,8 @@ public class BrowsingModeBottomToolbarCoordinator {
                         }).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
             } else {
                 mCurrentPreviewVideoId = null;
+                // A web search's results show UGC's answer for the search instead.
+                if (mSearchButton != null && mSearchButton.isActive()) return;
                 BrowserExpressGetFirstCommentsUtil.GetFirstCommentsWorkerTask workerTask =
                         new BrowserExpressGetFirstCommentsUtil.GetFirstCommentsWorkerTask(
                                 url, getFirstCommentsCallback);

@@ -346,8 +346,7 @@ public class PostHogUtil {
     }
 
     /** The search terms when {@code url} is a results page of the default search engine. */
-    @Nullable
-    private static String defaultEngineSearchQuery(GURL url) {
+    public static @Nullable String defaultEngineSearchQuery(GURL url) {
         try {
             TemplateUrlService service =
                     TemplateUrlServiceFactory.getForProfile(

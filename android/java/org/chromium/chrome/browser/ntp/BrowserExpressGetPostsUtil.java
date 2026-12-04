@@ -234,7 +234,7 @@ public class BrowserExpressGetPostsUtil {
      * One feed post. Only its id is required: feed sources differ in what they fill in (the
      * India feed sends media without dimensions, for one), so every other field falls back.
      */
-    private static Post parsePost(JSONObject post) throws JSONException {
+    public static Post parsePost(JSONObject post) throws JSONException {
         JSONObject didVote = post.optJSONObject("didVote");
         JSONObject publisher = post.optJSONObject("publisher");
         JSONObject tsp = post.optJSONObject("subPost");
@@ -349,8 +349,6 @@ public class BrowserExpressGetPostsUtil {
         target.setCategory(category.isEmpty() ? null : category.toLowerCase(Locale.ROOT));
         // Signed-in readers only, and only for posts with enough takes since their last open.
         target.setNewTakes(NewTakes.fromJson(post.optJSONObject("newTakes")));
-        // "Why this post": only on posts the reader's own ranked feed placed.
-        target.setWhy(parseWhy(post.optJSONObject("why")));
 
         // No server writer sends audio yet; a voice post will carry it on its media, or on the
         // post itself for admin-written posts.
@@ -362,16 +360,6 @@ public class BrowserExpressGetPostsUtil {
             durationMs = post.optLong("audioDurationMs", 0);
         }
         target.setAudio(audioUrl, Math.max(0, durationMs));
-    }
-
-    /** A post's "why this post" line, or null when it has none or no text. */
-    private static @Nullable Post.Why parseWhy(@Nullable JSONObject why) {
-        if (why == null) return null;
-        String text = why.isNull("text") ? "" : why.optString("text", "").trim();
-        String kind = why.isNull("kind") ? "" : why.optString("kind", "").trim();
-        String topic = why.isNull("topic") ? "" : why.optString("topic", "").trim();
-        if (text.isEmpty()) return null;
-        return new Post.Why(kind, topic.isEmpty() ? null : topic, text);
     }
 
     /** {@code key} as a URL, or null when it is missing, empty or the string "null". */

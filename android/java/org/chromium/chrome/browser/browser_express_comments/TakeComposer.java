@@ -95,13 +95,27 @@ final class TakeComposer {
         final int emotes;
         final List<String> faces;
         final List<String> emoji;
+        /**
+         * Shown instead of the stats line, e.g. "New conversation" when the take starts a
+         * conversation of its own (social search); null for the stats.
+         */
+        final @Nullable CharSequence subtitle;
+        /** The box's hint while the sheet is open; null for "Add your take". */
+        final @Nullable CharSequence hint;
 
         Topic(String title, int reactions, int emotes, List<String> faces, List<String> emoji) {
+            this(title, reactions, emotes, faces, emoji, null, null);
+        }
+
+        Topic(String title, int reactions, int emotes, List<String> faces, List<String> emoji,
+                @Nullable CharSequence subtitle, @Nullable CharSequence hint) {
             this.title = title;
             this.reactions = reactions;
             this.emotes = emotes;
             this.faces = faces;
             this.emoji = emoji;
+            this.subtitle = subtitle;
+            this.hint = hint;
         }
     }
 
@@ -251,7 +265,11 @@ final class TakeComposer {
         mBar.setElevation(dp(12));
         mHeader.setVisibility(View.VISIBLE);
         mBoxHint = mInput.getHint();
-        mInput.setHint(R.string.browser_express_take_hint);
+        if (topic.hint != null) {
+            mInput.setHint(topic.hint);
+        } else {
+            mInput.setHint(R.string.browser_express_take_hint);
+        }
 
         boolean overReel = mHost.isTakeOverReel();
         // Paused, and kept paused while the keyboard or picker lays the page out again.
@@ -413,7 +431,7 @@ final class TakeComposer {
 
     private void bindTopic(Topic topic) {
         mTitle.setText(topic.title);
-        CharSequence stats = statsLine(topic);
+        CharSequence stats = topic.subtitle != null ? topic.subtitle : statsLine(topic);
         mStats.setText(stats);
         mTopic.setContentDescription(topic.title + ", " + stats);
         fitCover(mTopic.getWidth());

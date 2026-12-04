@@ -182,6 +182,11 @@ final class CommentComposerController {
         return !mItems.isEmpty();
     }
 
+    /** The files picked for the next comment, e.g. to keep a draft the box is closing on. */
+    List<CommentUploadManager.Item> draftItems() {
+        return new ArrayList<>(mItems);
+    }
+
     /** Adds picked files, as many as the comment still has room for. */
     void addItems(List<CommentUploadManager.Item> items) {
         boolean dropped = false;

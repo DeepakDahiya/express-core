@@ -189,7 +189,12 @@ public class CommentSlideAdapter extends RecyclerView.Adapter<CommentSlideAdapte
             // Nor its stream position. A showing still running for this page draws it again on
             // the next frame (CommentReelFragment's ReelStreamProgress.Sequence).
             if (holder.mStreamProgress != null) holder.mStreamProgress.reset();
-            if (holder.mTakeBubble != null) {
+            View takeBubbleSlot = holder.itemView.findViewById(R.id.reel_take_bubble);
+            boolean takesOffered = mHost == null || !mHost.isAdded() || mHost.canAddTake();
+            if (takeBubbleSlot != null) {
+                takeBubbleSlot.setVisibility(takesOffered ? View.VISIBLE : View.GONE);
+            }
+            if (holder.mTakeBubble != null && takesOffered) {
                 // Every third reel (0, 3, 6…) opens with the full pill; CommentReelFragment
                 // folds it once its page settles.
                 holder.mTakeBubble.show(reelIndexOf(position) % 3 == 0);

@@ -115,7 +115,6 @@
     <!-- Pull to refresh over the feed, and the "why this post" line on a card. -->
     <color name="browser_express_feed_refresh">#1A6EFF</color>
     <color name="browser_express_feed_refresh_background">#FFFFFF</color>
-    <color name="browser_express_post_why">#7A7A85</color>
     <color name="browser_express_post_avatar_placeholder">#CEC6FF</color>
     <color name="browser_express_post_rail">#F6F6F6</color>
     <color name="browser_express_post_rail_text">#FA666666</color>

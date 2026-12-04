@@ -63,100 +63,156 @@
         </FrameLayout>
 
         <View
+            android:id="@+id/comments_bar_divider"
             android:layout_width="1dp"
             android:layout_height="32dp"
             android:layout_marginHorizontal="18dp"
             android:background="@drawable/browser_express_bottom_bar_divider" />
 
-        <!-- The page's comments. The badge on the icon's top-right corner is the comment count,
-             or "+" while there are none. The description is set with the count. -->
-        <FrameLayout
-            android:id="@+id/comments_button_section"
-            android:layout_width="48dp"
+        <!-- The comments button and, on a web search's results (SearchButtonController), the
+             number beside it. Wraps the button alone everywhere else. -->
+        <LinearLayout
+            android:id="@+id/comments_search_group"
+            android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:contentDescription="@string/browser_express_comments_bar_join_description"
-            android:focusable="true">
+            android:gravity="center_vertical"
+            android:importantForAccessibility="no"
+            android:orientation="horizontal">
 
-            <!-- The white tile; the icon on it wiggles on its own layer below. -->
-            <View
-                android:id="@+id/comments_button"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:background="@drawable/browser_express_bottom_bar_reels_tile"
-                android:importantForAccessibility="no" />
-
-            <!-- Wiggles while the page has comments (CommentsBarIconMotion). -->
+            <!-- The page's comments. The badge on the icon's top-right corner is the comment count,
+                 or "+" while there are none. The description is set with the count. -->
             <FrameLayout
-                android:id="@+id/comments_bar_icon_motion"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="noHideDescendants">
+                android:id="@+id/comments_button_section"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/browser_express_comments_bar_join_description"
+                android:focusable="true">
 
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_browser_express_bottom_bar_reels" />
-
-                <ImageView
-                    android:id="@+id/comments_bar_icon_play"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_browser_express_bottom_bar_reels_play" />
-            </FrameLayout>
-
-            <!-- The count, centred on the icon's corner. Sized in dp like the reaction discs so
-                 font scaling can't push it out of the badge. -->
-            <TextView
-                android:id="@+id/comments_button1"
-                android:layout_width="wrap_content"
-                android:layout_height="16dp"
-                android:layout_gravity="top|end"
-                android:minWidth="16dp"
-                android:paddingHorizontal="2dp"
-                android:background="@drawable/browser_express_bottom_bar_count_bg"
-                android:fontFamily="sans-serif"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:includeFontPadding="false"
-                android:letterSpacing="-0.05"
-                android:maxLines="1"
-                android:textColor="@color/browser_express_bottom_bar_count_text"
-                android:textFontWeight="600"
-                android:textSize="7dp"
-                android:visibility="gone"
-                tools:ignore="SpUsage" />
-
-            <FrameLayout
-                android:id="@+id/comments_bar_join"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="1dp"
-                android:layout_marginEnd="1dp"
-                android:background="@drawable/browser_express_bottom_bar_join_bg"
-                android:importantForAccessibility="noHideDescendants">
-
-                <!-- Taller than the badge; the frame centres the glyph and clips the line box. -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <!-- The white tile; the icon on it wiggles on its own layer below. -->
+                <View
+                    android:id="@+id/comments_button"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_gravity="center"
+                    android:background="@drawable/browser_express_bottom_bar_reels_tile"
+                    android:importantForAccessibility="no" />
+
+                <!-- Wiggles while the page has comments (CommentsBarIconMotion). -->
+                <FrameLayout
+                    android:id="@+id/comments_bar_icon_motion"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_browser_express_bottom_bar_reels" />
+
+                    <ImageView
+                        android:id="@+id/comments_bar_icon_play"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_browser_express_bottom_bar_reels_play" />
+                </FrameLayout>
+
+                <!-- Search results: a sheen sweeping the live tile, clipped to it. -->
+                <FrameLayout
+                    android:id="@+id/comments_search_glint_clip"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone">
+
+                    <View
+                        android:id="@+id/comments_search_glint"
+                        android:layout_width="14dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+
+                <!-- The count, centred on the icon's corner. Sized in dp like the reaction discs so
+                     font scaling can't push it out of the badge. -->
+                <TextView
+                    android:id="@+id/comments_button1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="16dp"
+                    android:layout_gravity="top|end"
+                    android:minWidth="16dp"
+                    android:paddingHorizontal="2dp"
+                    android:background="@drawable/browser_express_bottom_bar_count_bg"
                     android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.05"
-                    android:text="@string/browser_express_bottom_bar_join_badge"
-                    android:textColor="@color/browser_express_bottom_bar_accent"
+                    android:maxLines="1"
+                    android:textColor="@color/browser_express_bottom_bar_count_text"
                     android:textFontWeight="600"
-                    android:textSize="16dp"
+                    android:textSize="7dp"
+                    android:visibility="gone"
                     tools:ignore="SpUsage" />
+
+                <FrameLayout
+                    android:id="@+id/comments_bar_join"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="1dp"
+                    android:layout_marginEnd="1dp"
+                    android:background="@drawable/browser_express_bottom_bar_join_bg"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <!-- Taller than the badge; the frame centres the glyph and clips the line box. -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="sans-serif"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.05"
+                        android:text="@string/browser_express_bottom_bar_join_badge"
+                        android:textColor="@color/browser_express_bottom_bar_accent"
+                        android:textFontWeight="600"
+                        android:textSize="16dp"
+                        tools:ignore="SpUsage" />
+                </FrameLayout>
             </FrameLayout>
-        </FrameLayout>
+
+            <!-- Search results: the takes count (6dp right of the 32dp tile) and the unseen dot.
+                 The button's description carries both. -->
+            <LinearLayout
+                android:id="@+id/comments_search_count_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="-2dp"
+                android:gravity="center_vertical"
+                android:importantForAccessibility="noHideDescendants"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/comments_search_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:maxLines="1" />
+
+                <View
+                    android:id="@+id/comments_search_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="4dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <include layout="@layout/brave_bookmark_toolbar" />

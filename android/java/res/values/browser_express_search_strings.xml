@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 The Browser Express Authors. All rights reserved.
+     This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this file,
+     You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<!-- Social search (design_handoff_search_results): the website Comments button and the UGC
+     results pages. Copy is the spec's, final. Eyebrows are upper-cased in code. -->
+<resources>
+    <!-- Results page (00, 08) -->
+    <string name="browser_express_search_back">Back to the website</string>
+    <string name="browser_express_search_ugc_results">UGC results</string>
+    <string name="browser_express_search_ugc_result">UGC result</string>
+    <string name="browser_express_search_more_on">More on</string>
+    <string name="browser_express_search_partial_one">Partial match</string>
+    <string name="browser_express_search_partial_many">Partial matches</string>
+    <string name="browser_express_search_something_else">Something else?</string>
+    <string name="browser_express_search_hot_on_ugc">Hot on UGC</string>
+    <string name="browser_express_search_load_failed">Couldn\'t load reactions</string>
+    <string name="browser_express_search_offline">You\'re offline</string>
+    <string name="browser_express_search_retry">Retry</string>
+
+    <!-- Case 1 · compiled (03) -->
+    <string name="browser_express_search_play_all">Play all %1$s</string>
+    <string name="browser_express_search_play_all_description">Play all %1$s reactions</string>
+    <string name="browser_express_search_watch">Watch</string>
+    <string name="browser_express_search_more_count">+%1$s</string>
+    <string name="browser_express_search_tile_video_description">%1$s\'s video take, %2$s</string>
+    <string name="browser_express_search_tile_video_description_no_duration">%1$s\'s video take</string>
+    <string name="browser_express_search_tile_text_description">%1$s: %2$s</string>
+
+    <!-- Case 2 · exact post (04) -->
+    <string name="browser_express_search_found_it">Found it</string>
+    <string name="browser_express_search_now_playing">%1$s · now playing</string>
+    <string name="browser_express_search_resume">Resume · %1$s / %2$s</string>
+    <string name="browser_express_search_one_take">1 take</string>
+    <string name="browser_express_search_started_conversation">Started this conversation</string>
+
+    <!-- Cases 3 and 4 (05, 06) -->
+    <string name="browser_express_search_nothing_exact">Nothing exact yet</string>
+    <string name="browser_express_search_zero_label">UGC results</string>
+    <string name="browser_express_search_be_the_first">Be the first</string>
+    <string name="browser_express_search_start_conversation">Start conversation</string>
+    <string name="browser_express_search_start_description">Start a conversation about %1$s</string>
+
+    <!-- Start conversation (07) -->
+    <string name="browser_express_search_new_conversation">New conversation</string>
+    <string name="browser_express_search_start_hint">Start the conversation</string>
+    <string name="browser_express_search_just_now">%1$s · just now</string>
+    <string name="browser_express_search_lives_here">Your reaction lives here</string>
+    <string name="browser_express_search_lives_here_sub">Anyone searching this sees it</string>
+    <string name="browser_express_search_post_failed">Couldn\'t post your reaction</string>
+
+    <!-- The website Comments button (02, 08) -->
+    <string name="browser_express_search_talking">people are talking about this</string>
+    <string name="browser_express_search_watch_reactions">Watch the reactions</string>
+    <string name="browser_express_search_button_description">Comments, %1$s takes, %2$s new</string>
+    <string name="browser_express_search_button_description_static">Comments, %1$s takes</string>
+</resources>

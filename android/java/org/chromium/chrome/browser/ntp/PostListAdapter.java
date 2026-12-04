@@ -151,6 +151,11 @@ public class PostListAdapter extends RecyclerView.Adapter {
     public static final int FOOTER_ERROR = 2;
 
     private final Context mContext;
+    /**
+     * Cards only, no NTP header or footer, nothing reported as Home feed reading: the social
+     * search sheets (browser_express_search), which show the exact Home card.
+     */
+    private final boolean mEmbedded;
     private List<Post> mPostList;
     private RecyclerView mTopPostRecycler;
     private List<TopSiteTable> mTopSites;
@@ -294,11 +299,24 @@ public class PostListAdapter extends RecyclerView.Adapter {
             };
 
     public PostListAdapter(Context context, List<Post> postList, RecyclerView topPostRecycler, List<TopSiteTable> topSites, BraveNewTabPageLayout parentLayout) {
+        this(context, postList, topPostRecycler, topSites, parentLayout, false);
+    }
+
+    private PostListAdapter(Context context, List<Post> postList, RecyclerView topPostRecycler,
+            List<TopSiteTable> topSites, @Nullable BraveNewTabPageLayout parentLayout,
+            boolean embedded) {
+        mEmbedded = embedded;
         mContext = context;
         mPostList = postList;
         mTopPostRecycler = topPostRecycler;
         mTopSites = topSites != null ? topSites : new ArrayList<>();
         mParentLayout = parentLayout;
+    }
+
+    /** The Home card for {@code posts} alone, e.g. on a social search sheet. */
+    public static PostListAdapter embedded(
+            Context context, List<Post> posts, RecyclerView recycler) {
+        return new PostListAdapter(context, posts, recycler, null, null, true);
     }
 
     public void setLoading(boolean isLoading) {
@@ -338,12 +356,14 @@ public class PostListAdapter extends RecyclerView.Adapter {
 
     @Override
     public int getItemCount() {
+        if (mEmbedded) return mPostList.size();
         // The header, the posts, then the loading or error row while one shows.
         return mPostList.size() + 1 + (mFooterState != FOOTER_NONE ? 1 : 0);
     }
 
     @Override
     public int getItemViewType(int position) {
+        if (mEmbedded) return VIEW_TYPE_POST;
         if (position == 0) return VIEW_TYPE_HEADER;
         if (position > mPostList.size()) return VIEW_TYPE_FOOTER;
         return VIEW_TYPE_POST;
@@ -351,12 +371,12 @@ public class PostListAdapter extends RecyclerView.Adapter {
 
     /** Returns the number of non-post rows (header) before posts start. */
     public int getPostAdapterOffset() {
-        return 1; // header only
+        return mEmbedded ? 0 : 1; // header only
     }
 
     /** Returns the post index for a given adapter position, accounting for header row. */
     private int getPostIndex(int adapterPosition) {
-        return adapterPosition - 1;
+        return adapterPosition - getPostAdapterOffset();
     }
 
     @Override
@@ -377,6 +397,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
         mVideoCheckHandler.removeCallbacks(mVideoCheckRunnable);
         mVideoCheckPending = false;
         mAudibleHolder = null;
+        if (mEmbedded) return;
         // The feed is leaving the screen: what was on it stops being seen, a "Not interested"
         // can no longer be undone, and the events go out.
         endImpressions(Collections.emptySet());
@@ -513,6 +534,8 @@ public class PostListAdapter extends RecyclerView.Adapter {
      * while another window is in front or the app is in the background.
      */
     private void updateImpressions() {
+        // Cards on a search sheet are not Home feed impressions.
+        if (mEmbedded) return;
         Set<String> onScreen = new HashSet<>();
         Rect viewport = new Rect();
         if (mWindowFocused
@@ -1372,8 +1395,6 @@ public class PostListAdapter extends RecyclerView.Adapter {
         private final ImageView mAvatar;
         private final TextView mAuthor;
         private final TextView mTime;
-        /** "Because you watch Virat Kohli": why the reader's own feed shows the post. */
-        private final TextView mWhy;
         private final TextView mCaption;
 
         private final ConstraintLayout mMedia;
@@ -1451,7 +1472,6 @@ public class PostListAdapter extends RecyclerView.Adapter {
             mAvatar = itemView.findViewById(R.id.post_author_avatar);
             mAuthor = itemView.findViewById(R.id.post_author_name);
             mTime = itemView.findViewById(R.id.post_time);
-            mWhy = itemView.findViewById(R.id.post_why);
             mCaption = itemView.findViewById(R.id.post_caption);
 
             mMedia = itemView.findViewById(R.id.post_media);
@@ -1574,7 +1594,6 @@ public class PostListAdapter extends RecyclerView.Adapter {
             if (hidden) return;
 
             bindHeader(post);
-            bindWhy(post.getWhy());
 
             String imageUrl = cardImageUrl(post);
             String videoUrl = cardVideoUrl(post);
@@ -1728,14 +1747,13 @@ public class PostListAdapter extends RecyclerView.Adapter {
             }
         }
 
-        /**
-         * The "why this post" line, shown only when the server sent one. In English the
-         * server's own text; in any other interface language one built from its kind and topic.
-         */
-        private void bindWhy(@Nullable Post.Why why) {
-            String text = why != null ? WhyLine.text(mCardContext, why) : null;
-            mWhy.setVisibility(text != null ? View.VISIBLE : View.GONE);
-            mWhy.setText(text);
+        /** The caption with a social search's matched words marked (only on search sheets). */
+        private CharSequence markMatches(CharSequence text) {
+            List<String> words = mPost != null ? mPost.getMatchedWords() : null;
+            if (words == null || words.isEmpty()) return text;
+            return org.chromium.chrome.browser.browser_express_search.SearchStyle.marked(
+                    text, words,
+                    org.chromium.chrome.browser.browser_express_search.SearchStyle.WASABI_MARKER);
         }
 
         private void bindCaption(String text) {
@@ -1743,7 +1761,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
             mCaptionTruncated = false;
             mCaptionExpanded = false;
             mCaption.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-            mCaption.setText(text);
+            mCaption.setText(markMatches(text));
             collapseCaption();
         }
 
@@ -1774,14 +1792,14 @@ public class PostListAdapter extends RecyclerView.Adapter {
                     moreStart,
                     collapsed.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            mCaption.setText(collapsed);
+            mCaption.setText(markMatches(collapsed));
             mCaptionTruncated = true;
         }
 
         private void expandCaption() {
             mCaptionTruncated = false;
             mCaptionExpanded = true;
-            mCaption.setText(mFullCaption);
+            mCaption.setText(markMatches(mFullCaption));
         }
 
         /** Cuts an opened caption back to its "… More" form. */

@@ -115,6 +115,26 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     /** A feed post's attachment and age for the source chip, from {@link SourceChip#postMedia}. */
     public static final String POST_SOURCE_MEDIA = "post_source_media";
 
+    // Social search streams (browser_express_search.SearchStreams).
+    /** {@link #COMMENTS_FOR} for a given list of takes from several posts: nothing to post on. */
+    public static final String COMMENTS_FOR_TAKES = "takes";
+    /** The takes of a {@link #COMMENTS_FOR_TAKES} stream, as the server's JSON array. */
+    public static final String STREAM_TAKES_JSON = "stream_takes_json";
+    /** The stream's title in place of the post's hashtag, e.g. the quoted search. */
+    public static final String STREAM_TITLE = "stream_title";
+    /** This take leads the stream; the others follow in their order without it. */
+    public static final String STREAM_LEAD_TAKE_ID = "stream_lead_take_id";
+    /** Whose takes read "Started this conversation" instead of their age. */
+    public static final String STREAM_FOUNDER_ID = "stream_founder_id";
+    /** Opens the stream at this take, 1-based (resuming); 0 for the top. */
+    public static final String STREAM_OPEN_AT_INDEX = "stream_open_at_index";
+
+    /** Hears how far a social search stream got when it closes. */
+    public interface StreamListener {
+        /** {@code seen}: takes read through, 1-based, at most {@code total}; 0 if none. */
+        void onStreamClosed(int seen, int total);
+    }
+
     private String mCommentsFor;
     private String mPostId;
     private String mVideoId;
@@ -124,6 +144,14 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     private @Nullable Bundle mPostSourceMedia;
     private String mPostUsernameString;
     private String mPostContentString;
+    private @Nullable String mStreamTakesJson;
+    private @Nullable String mStreamTitle;
+    private @Nullable String mStreamLeadTakeId;
+    private @Nullable String mStreamFounderId;
+    private int mStreamOpenAtIndex;
+    private @Nullable StreamListener mStreamListener;
+    private int mStreamSeen;
+    private int mStreamTotal;
 
     private String mTempPostId;
     private String mTempPostAvatarString;
@@ -271,6 +299,138 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
         return !"youtube".equals(mCommentsFor);
     }
 
+    // Start conversation (social search, browser_express_search.SearchConversation): the locked
+    // "Add your take" composer on its own, for a conversation that doesn't exist yet.
+    /** {@link #COMMENTS_FOR} for a new conversation titled with a web search. */
+    public static final String COMMENTS_FOR_SEARCH_NEW = "search_new";
+    /** The search the new conversation is titled with, word for word. */
+    public static final String SEARCH_QUERY = "search_query";
+    /** Pictures of people active around the search, for the topic card's rising faces. */
+    public static final String SEARCH_FACES = "search_faces";
+    /** The scrim between the composer and the blurred results page: rgba(11,13,12,.45). */
+    private static final int SEARCH_SCRIM = 0x730B0D0C;
+
+    /** Takes a new conversation's composer: its send, and what it held when it closed. */
+    public interface SearchComposerHost {
+        /** A draft kept from the last time the composer closed on this page; "" for none. */
+        String draftText();
+
+        List<CommentUploadManager.Item> draftItems();
+
+        /** Send: the sheet hands the take over and goes. */
+        void onSearchComposerSend(String content, List<CommentUploadManager.Item> items);
+
+        /** Closed without sending, holding {@code content} and {@code items}. */
+        void onSearchComposerClosed(String content, List<CommentUploadManager.Item> items);
+    }
+
+    private static @Nullable SearchComposerHost sSearchComposerHost;
+    private @Nullable SearchComposerHost mSearchHost;
+    /** The new conversation's composer has sent or closed; its host has been told. */
+    private boolean mSearchDone;
+
+    /**
+     * The composer for a new conversation titled {@code query}; {@code faces} rise on its topic
+     * card (fewer than 3: emoji only). {@code host} takes the send.
+     */
+    public static BrowserExpressCommentsBottomSheetFragment newSearchConversation(
+            String query, java.util.ArrayList<String> faces, SearchComposerHost host) {
+        BrowserExpressCommentsBottomSheetFragment fragment = newInstance(true);
+        Bundle args = fragment.getArguments();
+        args.putString(COMMENTS_FOR, COMMENTS_FOR_SEARCH_NEW);
+        args.putString(SEARCH_QUERY, query);
+        args.putStringArrayList(SEARCH_FACES, faces);
+        sSearchComposerHost = host;
+        return fragment;
+    }
+
+    /** A new conversation's composer (Start conversation), with no comments behind it. */
+    private boolean isSearchNew() {
+        return COMMENTS_FOR_SEARCH_NEW.equals(mCommentsFor);
+    }
+
+    /** Opens the composer at once in its new-conversation form (handoff spec/07 §1). */
+    private void openSearchComposer() {
+        if (mTake == null || getContext() == null || getArguments() == null || !isAdded()) return;
+        String query = getArguments().getString(SEARCH_QUERY, "");
+        List<String> faces = getArguments().getStringArrayList(SEARCH_FACES);
+        if (faces == null || faces.size() < 3) faces = new java.util.ArrayList<>();
+        List<String> emoji = java.util.Arrays.asList("\uD83D\uDD25", "\uD83D\uDE4C", "\u2764\uFE0F");
+        SearchComposerHost host = mSearchHost;
+        if (host == null) {
+            // Its results page went with the process: nothing to send to.
+            dismissAllowingStateLoss();
+            return;
+        }
+        if (mComposer != null) {
+            String text = host.draftText();
+            List<CommentUploadManager.Item> items = host.draftItems();
+            if (!text.isEmpty() || !items.isEmpty()) mComposer.restore(text, items);
+        }
+        mTake.open(new TakeComposer.Topic("\u201C" + query + "\u201D", 0, 0, faces, emoji,
+                           getString(R.string.browser_express_search_new_conversation),
+                           getString(R.string.browser_express_search_start_hint)),
+                false);
+        View root = getView();
+        if (root == null) return;
+        View scrim = root.findViewById(R.id.take_scrim);
+        if (scrim != null) scrim.setBackgroundColor(SEARCH_SCRIM);
+        // The title is the search, read-only: Inter 800 24/1.15, two lines; "New conversation"
+        // Inter 500 12 at 60% white beneath it.
+        TextView title = root.findViewById(R.id.take_topic_title);
+        if (title != null) {
+            org.chromium.chrome.browser.browser_express_search.SearchStyle.type(
+                    title, 800, 24f, 24f * 1.15f, -0.03f);
+            title.setMaxLines(2);
+        }
+        TextView subtitle = root.findViewById(R.id.take_topic_stats);
+        if (subtitle != null) {
+            org.chromium.chrome.browser.browser_express_search.SearchStyle.type(
+                    subtitle, 500, 12f, 15f, 0f);
+            subtitle.setTextColor(0x99FFFFFF);
+        }
+        // No "Add your take" heading on a new conversation: only the handle and ×.
+        View close = root.findViewById(R.id.take_close);
+        if (close != null && close.getParent() instanceof ViewGroup) {
+            ViewGroup row = (ViewGroup) close.getParent();
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View child = row.getChildAt(i);
+                if (child instanceof TextView && child != close) child.setVisibility(View.INVISIBLE);
+            }
+        }
+    }
+
+    /** Send in a new conversation's composer: the take goes to its host, the sheet goes. */
+    private void handOffSearchTake(String content, List<CommentUploadManager.Item> items) {
+        if (mSearchDone) return;
+        mSearchDone = true;
+        hideKeyboard();
+        if (mComposer != null) mComposer.restore("", java.util.Collections.emptyList());
+        if (mSearchHost != null) mSearchHost.onSearchComposerSend(content, items);
+        if (isAdded()) dismissAllowingStateLoss();
+    }
+
+    /** Closed without sending: the host keeps what was written, and the sheet fades away. */
+    private void finishSearchComposer() {
+        notifySearchClosed();
+        View root = getView();
+        if (root == null || !isAdded()) return;
+        root.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+            if (isAdded()) dismissAllowingStateLoss();
+        });
+    }
+
+    /** Tells the host the composer closed unsent, with what it held; once. */
+    private void notifySearchClosed() {
+        if (mSearchDone) return;
+        mSearchDone = true;
+        String text = mMessageEditText != null && mMessageEditText.getText() != null
+                ? mMessageEditText.getText().toString() : "";
+        List<CommentUploadManager.Item> items = mComposer != null
+                ? mComposer.draftItems() : java.util.Collections.emptyList();
+        if (mSearchHost != null) mSearchHost.onSearchComposerClosed(text, items);
+    }
+
     public static BrowserExpressCommentsBottomSheetFragment newInstance(boolean isFromMenu) {
         final BrowserExpressCommentsBottomSheetFragment fragment =
                 new BrowserExpressCommentsBottomSheetFragment();
@@ -303,6 +463,12 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
             mPostVideoViewerArgs = getArguments().getBundle(POST_VIDEO_VIEWER);
             mPostSourceMedia = getArguments().getBundle(POST_SOURCE_MEDIA);
             setTargetCommentId(getArguments().getString(TARGET_COMMENT_ID));
+            mStreamTakesJson = getArguments().getString(STREAM_TAKES_JSON);
+            mStreamTitle = getArguments().getString(STREAM_TITLE);
+            mStreamLeadTakeId = getArguments().getString(STREAM_LEAD_TAKE_ID);
+            mStreamFounderId = getArguments().getString(STREAM_FOUNDER_ID);
+            if (isSearchNew()) mSearchHost = sSearchComposerHost;
+            mStreamOpenAtIndex = getArguments().getInt(STREAM_OPEN_AT_INDEX, 0);
 
             mTempPostId = mPostId;
             mTempPostUsernameString = mPostUsernameString;
@@ -451,7 +617,11 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
         View view = inflater.inflate(
                 R.layout.fragment_browser_express_comments_bottom_sheet, container, false);
         Log.e("YouTubeComments", "[BottomSheet] onCreateView mCommentsFor=" + mCommentsFor + " mVideoId=" + mVideoId);
-        if (useReelPresentation()) {
+        if (isSearchNew()) {
+            // A conversation not started yet has no comments: only the composer, over the
+            // results page (openSearchComposer).
+            view.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        } else if (useReelPresentation()) {
             loadFragment(CommentReelFragment.newInstance(mPostId, mCommentsFor, mOpenKeyboard));
         } else {
             loadFragment(CommentListFragment.newInstance(mPostId, mCommentsFor, mOpenKeyboard, mVideoId));
@@ -483,12 +653,15 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
         setupVoiceNoteRecording(view);
         setupComposer(view);
         setupComposerOverlay(view);
+        if (isSearchNew()) view.post(this::openSearchComposer);
 
         return view;
     }
 
     private void setupComposerOverlay(View view) {
         mComposerBar = view.findViewById(R.id.sheet_button);
+        // Takes from several posts have no one post to add to: no comment box at all.
+        if (isTakesStream()) mComposerBar.setVisibility(View.GONE);
         mTake = new TakeComposer(view, this);
         mBanner = new TakeBanner(view.findViewById(R.id.take_banner));
         getChildFragmentManager().addOnBackStackChangedListener(() -> {
@@ -535,7 +708,7 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     /** Keeps a page clear of the comment box floating over its bottom. */
     private void applyComposerInset(@Nullable Fragment page) {
         if (page == null || mComposerBar == null) return;
-        int inset = mComposerBar.getHeight();
+        int inset = isTakesStream() ? 0 : mComposerBar.getHeight();
         if (page instanceof CommentReelFragment) {
             // Its reels run under the box; it insets its other pages itself.
             ((CommentReelFragment) page).setComposerInset(inset);
@@ -576,6 +749,10 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     }
 
     private void setComposerTucked(boolean tucked, boolean animate) {
+        if (mComposerBar != null && isTakesStream()) {
+            mComposerBar.setVisibility(View.GONE);
+            return;
+        }
         if (mComposerBar == null || tucked == mComposerTucked) return;
         mComposerTucked = tucked;
         View bar = mComposerBar;
@@ -663,6 +840,10 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
         if (useReelPresentation() && getDialog() instanceof BottomSheetDialog) {
             setSheetContainerFullHeight((BottomSheetDialog) getDialog());
         }
+        if (isSearchNew() && getDialog() != null) {
+            View container = getDialog().findViewById(R.id.design_bottom_sheet);
+            if (container != null) container.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        }
     }
 
     @Override
@@ -701,6 +882,11 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
         }
 
         getDialog().getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (isSearchNew()) {
+            // The results page blurs itself under the composer, whose own scrim and rise play.
+            getDialog().getWindow().setDimAmount(0f);
+            getDialog().getWindow().setWindowAnimations(0);
+        }
 
         // Opened by a tap on a post's video: the comments are what the reader lands on, with the
         // video stacked over them as its own page. Only on a fresh open — after a recreate the
@@ -860,6 +1046,15 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
                         FeedSession.foregroundClockMs() - mOpenedAtForegroundMs,
                         mMaxScrollDepth);
             }
+        }
+        if (isSearchNew()) {
+            notifySearchClosed();
+            if (sSearchComposerHost == mSearchHost) sSearchComposerHost = null;
+        }
+        if (mStreamListener != null) {
+            StreamListener listener = mStreamListener;
+            mStreamListener = null;
+            listener.onStreamClosed(Math.min(mStreamSeen, mStreamTotal), mStreamTotal);
         }
         // Nothing of the sheet is left to cover, and the flags are process-wide.
         GlobalVideoPlaybackManager.getInstance().setFullScreenViewerOpen(false);
@@ -1128,6 +1323,14 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     @Override
     public void onSendText() {
+        if (isSearchNew()) {
+            String text = mMessageEditText != null && mMessageEditText.getText() != null
+                    ? mMessageEditText.getText().toString().trim() : "";
+            if (!text.isEmpty()) {
+                handOffSearchTake(text, java.util.Collections.emptyList());
+            }
+            return;
+        }
         // The page showing binds its own posting to the send button (see getSendButton).
         if (mSendButton != null) mSendButton.performClick();
         // Sent: the take sheet closes at once while the take posts.
@@ -1136,6 +1339,10 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     @Override
     public void onSendDraft(String content, List<CommentUploadManager.Item> items) {
+        if (isSearchNew()) {
+            handOffSearchTake(content, items);
+            return;
+        }
         sendComment(content, items);
     }
 
@@ -1373,7 +1580,7 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     @Override
     public void openTakeComposer() {
-        if (mRepliesShowing) return;
+        if (mRepliesShowing || isTakesStream()) return;
         openTakeComposer(false, "take_button");
     }
 
@@ -1390,7 +1597,14 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     }
 
     @Override
+    public boolean canAddTake() {
+        return !isTakesStream();
+    }
+
+    @Override
     public @Nullable String topicHashtag() {
+        // A social search stream names itself: the quoted search, or the takes' topic.
+        if (mStreamTitle != null && !mStreamTitle.isEmpty()) return mStreamTitle;
         String hashtag = mTopicHashtag != null ? mTopicHashtag : currentSource().hashtag;
         return hashtag != null ? "#" + hashtag : null;
     }
@@ -1469,6 +1683,8 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     @Override
     public boolean hasTakeDraft() {
+        // A new conversation's draft is kept for the page (07 §1): close without asking.
+        if (isSearchNew()) return false;
         return hasDraft();
     }
 
@@ -1510,6 +1726,10 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     @Override
     public void onTakeClosed() {
+        if (isSearchNew()) {
+            finishSearchComposer();
+            return;
+        }
         applyComposerInset(getChildFragmentManager().findFragmentById(R.id.bottom_sheet_container));
         updateComposerTuck(true);
         // The reel paused behind the sheet plays on.
@@ -1704,6 +1924,12 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
      * video shows its thumbnail).
      */
     public void bindSourceChip(View root) {
+        if (isTakesStream()) {
+            // Takes from several posts: no one source to show.
+            View chipView = root.findViewById(R.id.comments_source_chip);
+            if (chipView != null) chipView.setVisibility(View.GONE);
+            return;
+        }
         SourceChip chip = SourceChip.in(root);
         if (chip == null || getContext() == null) return;
         chip.bind(currentSource(), getChildFragmentManager());
@@ -1737,6 +1963,43 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
             source = SourceChip.Source.forPage(host, title, thumbUrl);
         }
         return source;
+    }
+
+    /** A social search stream of takes from several posts (case 1), which posts nothing. */
+    public boolean isTakesStream() {
+        return COMMENTS_FOR_TAKES.equals(mCommentsFor);
+    }
+
+    /** The takes of a {@link #isTakesStream} stream, as JSON. */
+    public @Nullable String streamTakesJson() {
+        return mStreamTakesJson;
+    }
+
+    /** The take a social search stream leads with; null to keep the stream's order. */
+    public @Nullable String streamLeadTakeId() {
+        return mStreamLeadTakeId;
+    }
+
+    /** The take to open a social search stream at, 1-based, used up by the call; 0 for none. */
+    public int takeStreamOpenAtIndex() {
+        int index = mStreamOpenAtIndex;
+        mStreamOpenAtIndex = 0;
+        return index;
+    }
+
+    /** The user whose takes read "Started this conversation"; null for none. */
+    public @Nullable String streamFounderId() {
+        return mStreamFounderId;
+    }
+
+    public void setStreamListener(@Nullable StreamListener listener) {
+        mStreamListener = listener;
+    }
+
+    /** The stream's reader is through {@code seen} of {@code total} takes. */
+    void noteStreamPosition(int seen, int total) {
+        mStreamTotal = total;
+        if (seen > mStreamSeen) mStreamSeen = seen;
     }
 
     /** Whether the comments are on a feed post (rather than a web page or video). */
