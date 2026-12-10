@@ -20,6 +20,7 @@ brave_ios_marketing_version = $(brave_version_major).$(brave_version_minor).$(br
 FRAMEWORK_BASE_BUNDLE_ID = com.brave
 BASE_BUNDLE_ID = com.discourse
 
-DEVELOPMENT_TEAM = KL8N8XSYF4
+// DISCOURSEROTONIN (OPC) PRIVATE LIMITED
+DEVELOPMENT_TEAM = 59358QUB2T
 
 BRAVE_URL_SCHEME = express

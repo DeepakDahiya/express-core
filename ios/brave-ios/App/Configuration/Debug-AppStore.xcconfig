@@ -11,5 +11,7 @@ BRAVE_GROUP_ID = group.$(MOZ_BUNDLE_ID)
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG BRAVE_CHANNEL_RELEASE $(brave_swift_active_compliation_conditions)
 
 // Manual Code-Signing
-DEVELOPMENT_TEAM = KL8N8XSYF4
-CODE_SIGN_STYLE = Manual
+// Express Browser: signed by its own team with automatic signing (Brave signed manually as
+// Brave Software with named profiles).
+DEVELOPMENT_TEAM = 59358QUB2T
+CODE_SIGN_STYLE = Automatic
