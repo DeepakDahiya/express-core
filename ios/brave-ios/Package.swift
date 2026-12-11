@@ -147,6 +147,8 @@ var package = Package(
         .copy("Assets/Fonts/FiraSans-Regular.ttf"),
         .copy("Assets/Fonts/FiraSans-SemiBold.ttf"),
         .copy("Assets/Fonts/FiraSans-UltraLight.ttf"),
+        // Inter (variable), for social search, as Android ships it.
+        .copy("Assets/Fonts/Inter-Variable.ttf"),
         .copy("Assets/Fonts/NewYorkMedium-Bold.otf"),
         .copy("Assets/Fonts/NewYorkMedium-BoldItalic.otf"),
         .copy("Assets/Fonts/NewYorkMedium-Regular.otf"),

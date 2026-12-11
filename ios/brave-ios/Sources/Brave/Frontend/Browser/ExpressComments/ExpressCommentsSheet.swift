@@ -114,6 +114,46 @@ final class ExpressCommentsListModel: ObservableObject {
   var focusCommentID: String?
   /// A post's author, age and media for the chip at the top, when the feed had the post.
   var postSource: ExpressCommentsPostSource?
+  /// A social search stream (`ExpressSearchStreams.swift`); nil for ordinary comments.
+  var stream: ExpressCommentsStream?
+  /// Where a stream's lead take sat before it was moved first (0-based); -1 for none (Android's
+  /// `CommentReelFragment.mLeadFrom`).
+  private(set) var leadFrom = -1
+
+  /// Takes from several posts (social search case 1): there is no one post to add to, so no
+  /// comment box, "Add your take" or source chip (Android's `isTakesStream`).
+  var isTakesStream: Bool { stream?.givenTakes != nil }
+
+  /// A stream's title in place of the hashtag (a new conversation's quoted search).
+  var streamTitle: String? { stream?.shownTitle }
+
+  /// The take's own number in a stream for the `seen`th one shown (see
+  /// `ExpressCommentsStream.number`); `seen` itself outside a stream with a lead.
+  func streamNumber(_ seen: Int) -> Int {
+    ExpressCommentsStream.number(seen, leadFrom: leadFrom)
+  }
+
+  /// The reader is through take `seen` (in the stream's numbering) of the stream.
+  func noteStreamPosition(_ seen: Int) {
+    stream?.progress.note(seen: seen, total: comments.count)
+  }
+
+  /// A stream's order and labels on newly loaded top-level comments, and the take it opens at
+  /// (once): Android's `applyStreamOrder` and `openingAnchor`.
+  private func applyStream(to loaded: [ExpressComment]) -> [ExpressComment] {
+    guard let stream, !isReplies else { return loaded }
+    let ordered = stream.ordered(loaded)
+    leadFrom = ordered.leadFrom
+    // The total is known before the reader reaches any take (closing at once reports 0 of it).
+    stream.progress.note(seen: 0, total: ordered.comments.count)
+    if stream.openAt > 0, !ordered.comments.isEmpty {
+      self.stream?.openAt = 0
+      if focusCommentID == nil {
+        focusCommentID = ordered.comments[min(stream.openAt, ordered.comments.count) - 1].id
+      }
+    }
+    return ordered.comments
+  }
 
   private let client = ExpressAPIClient.shared
   private let account = ExpressAccount.shared
@@ -132,8 +172,9 @@ final class ExpressCommentsListModel: ObservableObject {
       }
   }
 
-  /// Where this screen's comments are posted.
+  /// Where this screen's comments are posted. A stream of takes from several posts has nowhere.
   var parent: ExpressCommentParent? {
+    if isTakesStream, !isReplies { return nil }
     switch mode {
     case .root(.post(let id, _)):
       return .post(id: id)
@@ -247,6 +288,15 @@ final class ExpressCommentsListModel: ObservableObject {
 
   func load() async {
     if comments.isEmpty { state = .loading }
+    if !isReplies, let takes = stream?.givenTakes {
+      // Social search case 1: the takes it was given, from several posts, fetching nothing
+      // (Android's `showGivenTakes`). The server's totals are the takes themselves.
+      comments = applyStream(to: takes)
+      serverCommentCount = takes.count
+      serverReactionCount = nil
+      state = .loaded
+      return
+    }
     if let videoID = youTubeVideoID {
       await loadYouTube(videoID: videoID)
       return
@@ -276,7 +326,7 @@ final class ExpressCommentsListModel: ObservableObject {
           accessToken: account.validAccessToken
         )
       }
-      comments = response.comments
+      comments = applyStream(to: response.comments)
       #if DEBUG
       // `-ExpressSampleNewComments YES`: the first three comments show NEW, to check clearing.
       if !isReplies, UserDefaults.standard.bool(forKey: "ExpressSampleNewComments") {
@@ -520,6 +570,7 @@ struct ExpressCommentsSheetView: View {
     pageTitle: String? = nil,
     postSource: ExpressCommentsPostSource? = nil,
     focusCommentID: String? = nil,
+    stream: ExpressCommentsStream? = nil,
     onCountChange: @escaping (Int) -> Void = { _ in },
     onClose: @escaping () -> Void = {}
   ) {
@@ -533,6 +584,7 @@ struct ExpressCommentsSheetView: View {
         model.onCountChange = onCountChange
         model.focusCommentID = focusCommentID
         model.postSource = postSource
+        model.stream = stream
         return model
       }()
     )
@@ -918,6 +970,11 @@ struct ExpressCommentComposer: View {
   @ObservedObject var take: ExpressTakeSheetModel = ExpressTakeSheetModel(isEnabled: false)
   /// The topic card's title when the comments have no hashtag (the post's caption or page title).
   var takeTitle: String? = nil
+  /// Start conversation (social search, Android's `search_new` sheet): the box is the locked
+  /// take composer for a conversation that doesn't exist yet. Send hands the take over rather
+  /// than posting it here, × keeps the draft without asking, and the box wears the results
+  /// page's ink and wasabi (spec/07 §1). Nil everywhere else.
+  var conversation: ExpressNewConversationHandoff? = nil
   /// The reader's own picture (Android's `ProfileAvatar.selfUrl`), or the placeholder when
   /// signed out.
   @ObservedObject private var profile = ExpressProfileModel.shared
@@ -976,10 +1033,19 @@ struct ExpressCommentComposer: View {
         leadingSlot
         if recorder.isRecording {
           recordingBar
+        } else if conversation != nil {
+          conversationField
         } else {
           field
         }
-        actionButton
+        if conversation != nil {
+          conversationSendButton
+        } else {
+          actionButton
+        }
+      }
+      .background(alignment: .top) {
+        if conversation != nil { conversationGlow }
       }
       if take.isOpen && take.isPickerShown {
         ExpressTakePicker(
@@ -1000,7 +1066,7 @@ struct ExpressCommentComposer: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
       }
     }
-    .padding(.horizontal, take.isOpen ? 16 : 12)
+    .padding(.horizontal, take.isOpen && conversation == nil ? 16 : 12)
     .padding(.top, take.isOpen ? 0 : 8)
     .padding(.bottom, take.isOpen ? 12 : 8)
     .background(boxBackground)
@@ -1029,7 +1095,13 @@ struct ExpressCommentComposer: View {
     }
     .animation(.easeInOut(duration: 0.18), value: recorder.isRecording)
     .onChange(of: isBusy) { _, busy in onBusyChange(busy) }
-    .onAppear { recorder.onAutoStop = { handle($0) } }
+    .onAppear {
+      recorder.onAutoStop = { handle($0) }
+      // A new conversation's composer reopens with the files it closed on (07 §1).
+      if let conversation, items.isEmpty, !conversation.draftItems.isEmpty {
+        items = conversation.draftItems
+      }
+    }
     .onDisappear {
       // A recording doesn't survive the box going away.
       if recorder.isRecording { recorder.finish(keep: false) }
@@ -1146,7 +1218,8 @@ struct ExpressCommentComposer: View {
           )
       }
       .accessibilityLabel(items.count == 1 ? "1 file attached" : "\(items.count) files attached")
-    } else {
+    } else if conversation == nil {
+      // A new conversation's row is the field and Send only (spec/07 §1).
       Group {
         if let avatarURL = profile.avatarURL {
           ExpressAvatarView(url: avatarURL, size: 44)
@@ -1377,7 +1450,7 @@ struct ExpressCommentComposer: View {
 
   private var placeholder: String {
     if !items.isEmpty { return "Add a caption…" }
-    if take.isOpen { return "Add your take…" }
+    if take.isOpen { return take.topic.hint ?? "Add your take…" }
     if model.comments.isEmpty {
       return model.isReplies ? "Write the first reply…" : "Write the first comment…"
     }
@@ -1389,6 +1462,17 @@ struct ExpressCommentComposer: View {
   private func send() {
     let text = draft
     let files = items
+    if let conversation {
+      // Start conversation: the take is handed over and the composer goes (Android's
+      // `handOffSearchTake`); nothing is posted from here. False keeps it (a sign-in first).
+      guard canSend else { return }
+      focused.wrappedValue = false
+      if conversation.onSend(text.trimmingCharacters(in: .whitespacesAndNewlines), files) {
+        DispatchQueue.main.async { draft = "" }
+        items = []
+      }
+      return
+    }
     Task {
       if await model.send(text, attachments: files) {
         // Drop focus first: a text view that resigns afterwards writes its text back into
@@ -1408,7 +1492,19 @@ struct ExpressCommentComposer: View {
 
   /// The bar, or the take sheet's card when it's open.
   @ViewBuilder private var boxBackground: some View {
-    if take.isOpen {
+    if conversation != nil {
+      // spec/07: #141519 with 28 pt top corners, a hairline of light along the top edge.
+      let shape = UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+      shape
+        .fill(Color(expressHex: 0x141519))
+        .overlay(
+          shape
+            .stroke(Color.white.opacity(0.14), lineWidth: 0.5)
+            .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.08)))
+        )
+        .shadow(color: .black.opacity(0.35), radius: 25, y: -20)
+        .ignoresSafeArea(edges: .bottom)
+    } else if take.isOpen {
       UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
         .fill(Color(ExpressColors.takeSheet))
         .shadow(color: .black.opacity(0.18), radius: 12, y: -2)
@@ -1422,9 +1518,142 @@ struct ExpressCommentComposer: View {
     take.open(source: source, picker: picker, model: model, fallbackTitle: takeTitle)
   }
 
+  // MARK: Start conversation (spec/07 §1)
+
+  /// Photo, video, GIF and voice sit in the field until the reader types.
+  private var showsConversationIcons: Bool { draft.isEmpty }
+
+  /// The warm-tinted field: white text, "Start the conversation", and the attachment icons.
+  private var conversationField: some View {
+    HStack(alignment: .bottom, spacing: 0) {
+      TextField(placeholder, text: $draft, axis: .vertical)
+        .font(ExpressSearchStyle.inter(16, 400))
+        .foregroundColor(.white)
+        .tint(.white)
+        .lineLimit(1...5)
+        .textInputAutocapitalization(.sentences)
+        .focused(focused)
+        .padding(.vertical, 12)
+        .padding(.trailing, showsConversationIcons ? 4 : 10)
+      if showsConversationIcons {
+        HStack(spacing: 0) {
+          conversationIcon(label: "Record a voice note") {
+            Image(systemName: "mic").font(.system(size: 17, weight: .medium))
+          } action: {
+            startRecording()
+          }
+          conversationIcon(label: "Add a photo, video or file") {
+            Image(systemName: "photo").font(.system(size: 16, weight: .medium))
+          } action: {
+            take.isPickerShown = true
+          }
+          conversationIcon(label: "Add a GIF") {
+            Text("GIF")
+              .font(ExpressSearchStyle.inter(9.5, 700))
+              .padding(.horizontal, 4)
+              .frame(height: 17)
+              .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.white.opacity(0.5), lineWidth: 1.5))
+          } action: {
+            focused.wrappedValue = false
+            showingGIFs = true
+          }
+        }
+        .frame(height: 46)
+        .transition(.opacity)
+      }
+    }
+    .padding(.leading, 16)
+    .padding(.trailing, 6)
+    .frame(minHeight: 46)
+    .background(
+      RoundedRectangle(cornerRadius: 22)
+        .fill(Color(red: 1, green: 236 / 255, blue: 220 / 255).opacity(0.07))
+        .overlay(
+          RoundedRectangle(cornerRadius: 22)
+            .strokeBorder(Color(red: 1, green: 200 / 255, blue: 150 / 255).opacity(0.28), lineWidth: 1)
+        )
+    )
+    .animation(.easeOut(duration: 0.15), value: showsConversationIcons)
+  }
+
+  private func conversationIcon<Icon: View>(
+    label: String,
+    @ViewBuilder icon: () -> Icon,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      icon()
+        .foregroundColor(.white.opacity(0.5))
+        .frame(width: 33, height: 46)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+  }
+
+  /// The 46 pt Send: wasabi with an ink arrow when there's something to send, else
+  /// `rgba(255,255,255,.12)` with a 45% white arrow, disabled. While a voice note records it
+  /// keeps the note.
+  private var conversationSendButton: some View {
+    let isActive = canSend || recorder.isRecording
+    return Button {
+      if recorder.isRecording {
+        handle(recorder.finish(keep: true))
+      } else {
+        send()
+      }
+    } label: {
+      ZStack {
+        Circle().fill(isActive ? ExpressSearchStyle.wasabi : Color.white.opacity(0.12))
+        Image(systemName: "arrow.up")
+          .font(.system(size: 18, weight: .bold))
+          .foregroundColor(isActive ? ExpressSearchStyle.ink : Color.white.opacity(0.45))
+      }
+      .frame(width: 46, height: 46)
+      .overlay(alignment: .topTrailing) {
+        if items.count > 1 || compactThumbnailItem != nil {
+          Text("\(items.count)")
+            .font(.system(size: 10, weight: .medium))
+            .foregroundColor(ExpressSearchStyle.ink)
+            .padding(.horizontal, 4)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Capsule().fill(Color.white))
+            .offset(x: 2, y: -2)
+        }
+      }
+    }
+    .buttonStyle(.plain)
+    .disabled(!isActive)
+    .animation(.easeOut(duration: 0.25), value: isActive)
+    .accessibilityLabel(recorder.isRecording ? "Keep voice note" : "Send")
+  }
+
+  /// A soft warm glow behind the field (`radial-gradient(closest-side, rgba(232,160,90,.32), …)`).
+  private var conversationGlow: some View {
+    EllipticalGradient(
+      colors: [Color(red: 232 / 255, green: 160 / 255, blue: 90 / 255).opacity(0.32), .clear],
+      center: .center,
+      startRadiusFraction: 0,
+      endRadiusFraction: 0.5
+    )
+    .frame(height: 60)
+    .padding(.horizontal, 18)
+    .offset(y: -22)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
   /// × or the backdrop: closes, asking first when something is typed, picked or recording.
+  /// A new conversation's composer closes without asking: its host keeps the draft (07 §1).
   private func requestTakeClose() {
     guard take.isOpen else { return }
+    if let conversation {
+      if recorder.isRecording { recorder.finish(keep: false) }
+      ExpressAudioPlayback.shared.stop()
+      focused.wrappedValue = false
+      conversation.onClose(draft, items)
+      return
+    }
     if canSend || recorder.isRecording {
       confirmingTakeDiscard = true
     } else {
@@ -1937,7 +2166,14 @@ struct ExpressCommentCard: View {
           .frame(height: 16)
           .background(Capsule().fill(Color(ExpressColors.accent)))
       }
-      if let date = comment.createdDate {
+      // A social search stream's label ("Started this conversation") stands where the age goes
+      // (Android's `CommentListAdapter` time text).
+      if let label = comment.streamLabel {
+        Text(label)
+          .font(.system(size: 11))
+          .foregroundColor(Color(ExpressColors.commentTime))
+          .lineLimit(1)
+      } else if let date = comment.createdDate {
         Text(ExpressRelativeTime.string(from: date))
           .font(.system(size: 11))
           .foregroundColor(Color(ExpressColors.commentTime))

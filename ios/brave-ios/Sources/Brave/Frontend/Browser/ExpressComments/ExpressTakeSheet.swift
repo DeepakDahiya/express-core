@@ -38,6 +38,10 @@ struct ExpressTakeTopic: Equatable {
   var emotes: Int
   var faces: [URL]
   var emoji: [String]
+  /// Shown instead of the stats line, e.g. "New conversation" (Android's `Topic.subtitle`).
+  var subtitle: String? = nil
+  /// The box's placeholder while the sheet is open; nil for "Add your take…" (`Topic.hint`).
+  var hint: String? = nil
 
   /// Android's `topicFrom`: the server's totals when it gave them (it counts past the 100 comments
   /// loaded), else counts from the loaded comments; up to four faces and four emoji always come
@@ -80,9 +84,32 @@ final class ExpressTakeSheetModel: ObservableObject {
   @Published private(set) var closeRequest = 0
   /// Faces for the stream, loaded round.
   @Published private(set) var faceImages: [UIImage] = []
+  /// The sheet is Start conversation's (social search): a conversation that doesn't exist yet,
+  /// with no heading, the quoted search on the topic card and "New conversation" beneath.
+  @Published private(set) var isNewConversation = false
 
   init(isEnabled: Bool) {
     self.isEnabled = isEnabled
+  }
+
+  /// Opens the sheet for a new conversation titled `query` (Android's
+  /// `BrowserExpressCommentsBottomSheetFragment.openSearchComposer`): the topic is the quoted
+  /// search, read-only; `faces` are real people active around the search and rise on the card,
+  /// with only emoji when there are fewer than 3.
+  func openNewConversation(query: String, faces: [URL]) {
+    isNewConversation = true
+    topic = ExpressTakeTopic(
+      title: ExpressSearchStyle.quoted(query),
+      reactions: 0,
+      emotes: 0,
+      faces: faces.count >= 3 ? faces : [],
+      emoji: ["🔥", "🙌", "❤️"],
+      subtitle: "New conversation",
+      hint: "Start the conversation"
+    )
+    loadFaces(topic.faces)
+    isPickerShown = false
+    isOpen = true
   }
 
   /// The box would open the sheet rather than act.
@@ -101,7 +128,10 @@ final class ExpressTakeSheetModel: ObservableObject {
       if picker { isPickerShown = true }
       return
     }
-    let title = model.hashtag.map { "#\($0)" } ?? fallbackTitle?.nonEmptyTitle ?? "Comments"
+    isNewConversation = false
+    // A social search stream names itself (its quoted search), as Android's `topicHashtag` does.
+    let title =
+      model.streamTitle ?? model.hashtag.map { "#\($0)" } ?? fallbackTitle?.nonEmptyTitle ?? "Comments"
     topic = .from(
       title: title,
       comments: model.comments,
@@ -203,6 +233,51 @@ struct ExpressTakeHeader: View {
   var onClose: () -> Void
 
   var body: some View {
+    if take.isNewConversation {
+      newConversationHeader
+    } else {
+      takeHeader
+    }
+  }
+
+  /// Start conversation (spec/07 §1): only the handle and × on the ink sheet (Android hides the
+  /// "Add your take" heading), then the new conversation's card.
+  private var newConversationHeader: some View {
+    VStack(spacing: 0) {
+      ZStack(alignment: .top) {
+        Capsule()
+          .fill(Color.white.opacity(0.25))
+          .frame(width: 36, height: 4)
+          .padding(.top, 8)
+          .accessibilityHidden(true)
+        HStack {
+          Spacer(minLength: 0)
+          Button(action: onClose) {
+            Image(systemName: "xmark")
+              .font(.system(size: 12, weight: .bold))
+              .foregroundColor(.white)
+              .frame(width: 32, height: 32)
+              .background(Circle().fill(Color.white.opacity(0.1)))
+              .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("Close")
+          // The 44 pt target reaches past the 32 pt circle, which sits 12 pt from the edge.
+          .padding(.trailing, -6)
+        }
+        .padding(.top, 6)
+      }
+      .frame(height: 50, alignment: .top)
+      if showsTopic {
+        ExpressNewConversationCard(topic: take.topic, faces: take.faceImages)
+          .padding(.horizontal, 2)
+          .transition(.opacity)
+      }
+    }
+  }
+
+  private var takeHeader: some View {
     VStack(spacing: 0) {
       Capsule()
         .fill(Color(ExpressColors.takeHandle))
@@ -327,6 +402,73 @@ private struct ExpressTakeTopicCard: View {
 
   private static func count(_ count: Int, _ noun: String) -> String {
     "\(count) \(noun)\(count == 1 ? "" : "s")"
+  }
+}
+
+/// Start conversation's topic card (spec/07 §1, `Related Posts Phone` composer): the quoted
+/// search as the title, read-only (Inter 800 24, two lines), "New conversation" beneath (Inter
+/// 500 12 at 60% white), over a dusk gradient, with faces and emoji rising on the right.
+private struct ExpressNewConversationCard: View {
+  let topic: ExpressTakeTopic
+  let faces: [UIImage]
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: 22)
+    ZStack(alignment: .bottomLeading) {
+      // `linear-gradient(165deg, #08223A, #1E6C8C 50%, #F2D36B)` under a darkening fall.
+      LinearGradient(
+        stops: [
+          .init(color: Color(expressHex: 0x08223A), location: 0),
+          .init(color: Color(expressHex: 0x1E6C8C), location: 0.5),
+          .init(color: Color(expressHex: 0xF2D36B), location: 1),
+        ],
+        startPoint: UnitPoint(x: 0.37, y: 0),
+        endPoint: UnitPoint(x: 0.63, y: 1)
+      )
+      LinearGradient(
+        stops: [
+          .init(color: Color(red: 12 / 255, green: 10 / 255, blue: 10 / 255).opacity(0.05), location: 0),
+          .init(color: Color(red: 12 / 255, green: 10 / 255, blue: 10 / 255).opacity(0.35), location: 0.45),
+          .init(color: Color(red: 28 / 255, green: 16 / 255, blue: 12 / 255).opacity(0.88), location: 1),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+      VStack(alignment: .leading, spacing: 6) {
+        Text(topic.title)
+          .font(ExpressSearchStyle.inter(24, 800))
+          .tracking(-0.72)
+          .foregroundColor(.white)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
+          .shadow(color: .black.opacity(0.3), radius: 8, y: 2)
+        if let subtitle = topic.subtitle {
+          Text(subtitle)
+            .font(ExpressSearchStyle.inter(12, 500))
+            .foregroundColor(.white.opacity(0.6))
+            .lineLimit(1)
+        }
+      }
+      .padding(.leading, 18)
+      .padding(.trailing, 96)
+      .padding(.vertical, 16)
+      // The faces and emoji are decoration; with Reduce Motion they stay away.
+      if !reduceMotion {
+        ExpressTakeStream(faces: faces, emoji: topic.emoji)
+          .frame(width: 70, height: 140)
+          .padding(.trailing, 14)
+          .padding(.bottom, 14)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+    }
+    .frame(height: 150)
+    .clipShape(shape)
+    .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel([topic.title, topic.subtitle].compactMap { $0 }.joined(separator: ", "))
   }
 }
 

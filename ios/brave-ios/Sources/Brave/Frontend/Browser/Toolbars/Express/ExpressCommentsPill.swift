@@ -31,6 +31,13 @@ final class ExpressCommentsPillModel: ObservableObject {
     }
   }
 
+  /// The Comments button's search mode on a web search's results page
+  /// (`ExpressSearchButtonController`, Android's `SearchButtonController`): what the pill draws
+  /// there in place of the page's own count.
+  let search = ExpressSearchPillState()
+  /// Whether the pill shows the search geometry (`search`).
+  @Published private(set) var isSearch = false
+
   private var currentURL: URL?
   private var countTask: Task<Void, Never>?
   private var animationTask: Task<Void, Never>?
@@ -44,6 +51,7 @@ final class ExpressCommentsPillModel: ObservableObject {
       hide()
       return
     }
+    if isSearch { endSearch() }
     isVisible = true
     guard url != currentURL else { return }
     currentURL = url
@@ -76,6 +84,32 @@ final class ExpressCommentsPillModel: ObservableObject {
     previews = nil
   }
 
+  /// Shows the pill in search mode for a web search's results page: no count fetch and no
+  /// previews; the search button sets what it shows (`search`).
+  func showForSearch(_ url: URL) {
+    isVisible = true
+    isSearch = true
+    guard url != currentURL else { return }
+    currentURL = url
+    countTask?.cancel()
+    countTask = nil
+    setShown(0)
+    previewTask?.cancel()
+    lastPreviewVideoID = nil
+    previews = nil
+  }
+
+  /// Back to the ordinary pill: "add comment" until the next `show(for:)` fetches the page's
+  /// count (again, for the same page).
+  func endSearch() {
+    guard isSearch else { return }
+    isSearch = false
+    currentURL = nil
+    countTask?.cancel()
+    countTask = nil
+    setShown(0)
+  }
+
   /// Once per video, like Android (`mLastFetchedPreviewVideoId`).
   private func loadPreviews(for url: URL) {
     guard let videoID = ExpressYouTubeStats.watchVideoID(in: url) else {
@@ -98,6 +132,8 @@ final class ExpressCommentsPillModel: ObservableObject {
   /// Updates the badge after the comments sheet loads or posts (keeps it in step with the sheet).
   /// YouTube's own count stays on watch pages.
   func setCount(_ count: Int) {
+    // On a web search's results page the button shows the search's own state.
+    if isSearch { return }
     if let currentURL, ExpressYouTubeStats.watchVideoID(in: currentURL) != nil { return }
     setShown(count)
   }
@@ -130,7 +166,8 @@ final class ExpressCommentsPillModel: ObservableObject {
   }
 }
 
-/// Android's bottom-bar pill: Home, a divider, and the comments button with its badge.
+/// Android's bottom-bar pill: Home, a divider, and the comments button with its badge; on a web
+/// search's results page, the search button's look (`ExpressSearchPillBar`).
 struct ExpressCommentsPillView: View {
   @ObservedObject var model: ExpressCommentsPillModel
   var onHome: () -> Void
@@ -139,6 +176,19 @@ struct ExpressCommentsPillView: View {
   private static let accent = Color(red: 0x57 / 255, green: 0x7D / 255, blue: 0xFF / 255)
 
   var body: some View {
+    Group {
+      if model.isSearch {
+        ExpressSearchPillBar(state: model.search, onHome: onHome, onComments: onComments)
+      } else {
+        normalBar
+      }
+    }
+    .opacity(model.isVisible ? 1 : 0)
+    .allowsHitTesting(model.isVisible)
+    .animation(.easeInOut(duration: 0.2), value: model.isVisible)
+  }
+
+  private var normalBar: some View {
     HStack(spacing: 0) {
       Button(action: onHome) {
         Image(systemName: "house.fill")
@@ -175,9 +225,6 @@ struct ExpressCommentsPillView: View {
     .padding(.horizontal, 18.5)
     .frame(height: 60)
     .background(RoundedRectangle(cornerRadius: 20).fill(Color(white: 0.4, opacity: 0.8)))
-    .opacity(model.isVisible ? 1 : 0)
-    .allowsHitTesting(model.isVisible)
-    .animation(.easeInOut(duration: 0.2), value: model.isVisible)
   }
 
   @ViewBuilder private var badge: some View {

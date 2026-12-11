@@ -67,9 +67,19 @@ public struct ExpressComment: Decodable, Identifiable, Hashable {
   /// Media size; often missing from the API, so the reel fills it in after probing.
   public var mediaWidth: Int
   public var mediaHeight: Int
+  /// The post this comment is on (`postParent`), when the server sends it. Social search mixes
+  /// takes from several posts in one stream.
+  public let postID: String?
+  /// Where the search words appear in `content` (`matchedTerms`, UTF-16 offsets), on social
+  /// search takes only.
+  public let matchedTerms: [ExpressTextSpan]
+  /// Shown in place of the age in a social search stream, e.g. "Started this conversation"
+  /// (Android's `Comment.streamLabel`). Set by the app, never by the server.
+  public var streamLabel: String?
 
   enum CodingKeys: String, CodingKey {
     case id = "_id"
+    case postParent, matchedTerms
     case content, user, youtubeAuthorName, youtubeAvatarUrl, youtubeId, createdAt, commentCount
     case reactions, reactionCount, myReaction, upvoteCount, downvoteCount, didVote, isNew
     case mediaImageUrl, mediaGifUrl, mediaVideoUrl, mediaAudioUrl, mediaDocumentName
@@ -204,6 +214,9 @@ public struct ExpressComment: Decodable, Identifiable, Hashable {
     attachments = files
     mediaWidth = width
     mediaHeight = height
+    postID = c.lenientString(.postParent)
+    matchedTerms = (try? c.decodeIfPresent([ExpressTextSpan].self, forKey: .matchedTerms)) ?? []
+    streamLabel = nil
   }
 
   /// Exists only on YouTube so far: reactions and replies go through `yt_interact`, which
@@ -214,7 +227,7 @@ public struct ExpressComment: Decodable, Identifiable, Hashable {
     lhs.id == rhs.id && lhs.reactions == rhs.reactions && lhs.myReaction == rhs.myReaction
       && lhs.commentCount == rhs.commentCount
       && lhs.mediaWidth == rhs.mediaWidth && lhs.mediaHeight == rhs.mediaHeight
-      && lhs.isNew == rhs.isNew
+      && lhs.isNew == rhs.isNew && lhs.streamLabel == rhs.streamLabel
   }
   public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }

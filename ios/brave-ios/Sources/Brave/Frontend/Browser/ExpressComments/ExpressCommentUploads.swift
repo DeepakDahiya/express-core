@@ -154,11 +154,15 @@ final class ExpressCommentUploads: ObservableObject {
     announceAccountCreated(username: username)
   }
 
-  func start(content: String, items: [ExpressDraftItem], parent: ExpressCommentParent, topic: String?) {
+  /// Starts a send. The job is returned for a sender that follows it past any screen
+  /// (Start conversation's first take, `ExpressSearchConversation.swift`).
+  @discardableResult
+  func start(content: String, items: [ExpressDraftItem], parent: ExpressCommentParent, topic: String?) -> Job {
     let job = Job(parent: parent, content: content, items: items, topic: topic)
     jobs.append(job)
     run(job)
     focusRequested.send((parent.listKey, job))
+    return job
   }
 
   func retry(_ job: Job) {

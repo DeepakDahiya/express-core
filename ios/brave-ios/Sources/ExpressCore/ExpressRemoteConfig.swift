@@ -14,9 +14,12 @@ public struct ExpressRemoteConfig: Codable, Equatable {
   public var ntpLaunchDelayMs = 30_000
   public var youtubePremiumCooldownMs = 30_000
   public var enablePushNotifications = false
+  /// The AI search on web search results (the Comments button's search mode). Off until the
+  /// server turns it on, like Android's `enableAiSearch`.
+  public var enableAiSearch = false
 
   enum CodingKeys: String, CodingKey {
-    case enableDefaultBrowser, enableYouTubePremium, enablePushNotifications
+    case enableDefaultBrowser, enableYouTubePremium, enablePushNotifications, enableAiSearch
     case ntpLaunchDelayMs = "ntpLaunchDelay"
     case youtubePremiumCooldownMs = "youtubePremiumCooldown"
   }
@@ -33,6 +36,7 @@ public struct ExpressRemoteConfig: Codable, Equatable {
       c.lenientInt(.youtubePremiumCooldownMs) ?? defaults.youtubePremiumCooldownMs
     enablePushNotifications =
       c.lenientBool(.enablePushNotifications) ?? defaults.enablePushNotifications
+    enableAiSearch = c.lenientBool(.enableAiSearch) ?? defaults.enableAiSearch
   }
 }
 
@@ -49,6 +53,19 @@ public enum ExpressRemoteConfigStore {
       let config = try? JSONDecoder().decode(ExpressRemoteConfig.self, from: data)
     else { return ExpressRemoteConfig() }
     return config
+  }
+
+  /// Records what a `/v1/search` answer said about AI search, so switching it off on the server
+  /// reaches the app at its next search rather than its next config refresh (Android's
+  /// `setAiSearchEnabled`).
+  public static func setAiSearchEnabled(_ enabled: Bool) {
+    var config = current
+    guard config.enableAiSearch != enabled else { return }
+    config.enableAiSearch = enabled
+    if let data = try? JSONEncoder().encode(config) {
+      UserDefaults.standard.set(data, forKey: configKey)
+      NotificationCenter.default.post(name: .expressRemoteConfigDidChange, object: nil)
+    }
   }
 
   /// Fetches the config when the cached copy is older than 6 hours. The timestamp is only

@@ -13,13 +13,22 @@ import UIKit
 extension BrowserViewController {
   /// Shows the comments pill on web pages, and hides it on the new tab page, while editing the
   /// address, in private tabs (so private pages are never sent for counts), in landscape and
-  /// on iPad, like Android.
+  /// on iPad, like Android. On a web search's results page it is the search button
+  /// (`ExpressSearchButtonController`).
   func updateExpressCommentsPill(for url: URL?, isNewTabPage: Bool) {
     // Android refreshes the avatar on page loads, at most every 30 minutes.
     ExpressProfileModel.shared.refreshIfStale()
     // Android keeps the toolbars shown on any youtube.com page.
     toolbarVisibilityViewModel.isPinned =
       !isNewTabPage && (url?.host?.lowercased().contains("youtube.com") ?? false)
+    // Search mode follows the page whether or not the pill is showing (Android's
+    // `SearchButtonController.onUrlChanged`, with `painted` when the page isn't loading).
+    let selectedTab = tabManager.selectedTab
+    expressSearchButton.urlChanged(
+      query: isNewTabPage ? nil : expressSearchQuery(for: url),
+      tab: selectedTab,
+      painted: selectedTab.map { !$0.isLoading } ?? false
+    )
     let isPhonePortrait =
       traitCollection.horizontalSizeClass == .compact
       && traitCollection.verticalSizeClass == .regular
@@ -27,9 +36,14 @@ extension BrowserViewController {
       !privateBrowsingManager.isPrivateBrowsing, isPhonePortrait
     else {
       expressCommentsPillModel.hide()
+      expressSearchButton.pillDidHide()
       return
     }
-    expressCommentsPillModel.show(for: url)
+    if expressSearchButton.isActive {
+      expressCommentsPillModel.showForSearch(url)
+    } else {
+      expressCommentsPillModel.show(for: url)
+    }
   }
 
   /// Home loads the new tab page in the current tab. Internal pages need a privileged request.
@@ -39,15 +53,18 @@ extension BrowserViewController {
     )
   }
 
-  /// Opens the comments for the page in the current tab (haptic first, like Android).
+  /// Opens the comments for the page in the current tab (haptic first, like Android). On a web
+  /// search's results page it opens UGC's answer for the search instead.
   func expressPillDidTapComments() {
     guard let url = tabManager.selectedTab?.visibleURL else { return }
     UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    let search = expressSearchButton.isActive
     if tabManager.selectedTab?.isPrivate == false {
       var props = ExpressAnalytics.pageProperties(url)
-      props["type"] = "page"
+      props["type"] = search ? "search" : "page"
       ExpressAnalytics.shared.capture("Bottom Sheet Clicked", props)
     }
+    if search && expressSearchButton.handleTap() { return }
     presentExpressComments(for: .forPage(url))
   }
 
@@ -202,13 +219,13 @@ extension BrowserViewController {
   }
 
   /// The list a sheet's top level shows, as the upload manager names it.
-  private static func expressListKey(for target: ExpressCommentsTarget) -> String? {
+  static func expressListKey(for target: ExpressCommentsTarget) -> String? {
     if case .post(let id, _) = target { return ExpressCommentParent.post(id: id).listKey }
     return target.pageKeyURL.map { ExpressCommentParent.page($0).listKey }
   }
 
   /// Follows the reader's comment sends past the sheet they were made in (one per browser).
-  private var expressCommentsSendWatcher: ExpressCommentsSendWatcher {
+  var expressCommentsSendWatcher: ExpressCommentsSendWatcher {
     if let watcher = objc_getAssociatedObject(self, &expressCommentsSendWatcherKey)
       as? ExpressCommentsSendWatcher
     {
@@ -283,7 +300,7 @@ private var expressCommentsSendWatcherKey: UInt8 = 0
 /// server's total) and show the sends' notices; once it has closed, this hands on what lands:
 /// a top-level comment for the pill, and notices for the browser to show.
 @MainActor
-private final class ExpressCommentsSendWatcher {
+final class ExpressCommentsSendWatcher {
   private weak var openSheet: UIViewController?
   /// The list the open sheet's top level shows; its model counts that list's sends itself.
   private var openListKey: String?
@@ -344,7 +361,7 @@ private struct ExpressBrowserToast: View {
 
 /// The comments sheet's controller. It tells when the sheet has gone for good, by whatever
 /// route, as opposed to something being presented over it.
-private final class ExpressCommentsHostingController<Content: View>: UIHostingController<Content> {
+final class ExpressCommentsHostingController<Content: View>: UIHostingController<Content> {
   var onDismissed: (() -> Void)?
 
   override func viewDidDisappear(_ animated: Bool) {

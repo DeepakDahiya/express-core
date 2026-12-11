@@ -288,8 +288,9 @@ struct ExpressCommentsReelScreen: View {
   @State private var probedVideoIDs: Set<String> = []
   @FocusState private var composerFocused: Bool
 
+  /// The hashtag, or a social search stream's own title (the quoted search, or the takes' topic).
   private var title: String {
-    model.hashtag.map { "#\($0)" } ?? "Comments"
+    model.streamTitle ?? model.hashtag.map { "#\($0)" } ?? "Comments"
   }
 
   /// The reader's sends still on their way up, or failed and waiting on Retry or Cancel, newest
@@ -337,9 +338,12 @@ struct ExpressCommentsReelScreen: View {
         .animation(.easeInOut(duration: 0.15), value: onReel)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { layout.headerHeight = $0 }
       ExpressTakeBackdrop(take: take, overReel: onReel)
-      VStack(spacing: 0) {
-        Spacer(minLength: 0)
-        composer
+      // Takes from several posts have no one post to add to: no comment box at all (Android).
+      if !model.isTakesStream {
+        VStack(spacing: 0) {
+          Spacer(minLength: 0)
+          composer
+        }
       }
       if let key = model.parent?.listKey {
         // At the top of the sheet, over the header, as Android places it: below the header it
@@ -362,6 +366,7 @@ struct ExpressCommentsReelScreen: View {
     .onChange(of: readyToPack) { repack() }
     .onChange(of: pager.currentSlideID) { oldValue, _ in
       pager.pageChanged(from: oldValue, total: model.comments.count)
+      noteStreamPosition()
       reportNewTakesViewed()
       model.markNewSeen(pager.commentIDsBeforeCurrent)
       updatePlayback()
@@ -506,8 +511,9 @@ struct ExpressCommentsReelScreen: View {
           title: title,
           isCurrent: slide.id == pager.currentSlideID,
           showsTakeLabel: reelOrdinal(of: index) % 3 == 0,
-          seen: pager.seen(through: index, total: model.comments.count),
-          previousSeen: pager.previousSeen,
+          canAddTake: !model.isTakesStream,
+          seen: model.streamNumber(pager.seen(through: index, total: model.comments.count)),
+          previousSeen: model.streamNumber(pager.previousSeen),
           total: model.comments.count,
           bottomInset: layout.bottomInset,
           pageHeight: layout.size.height,
@@ -569,7 +575,7 @@ struct ExpressCommentsReelScreen: View {
 
   private var header: some View {
     let total = model.comments.count
-    let seen = pager.seen(through: pager.currentIndex, total: total)
+    let seen = model.streamNumber(pager.seen(through: pager.currentIndex, total: total))
     return VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
         Button(action: close) {
@@ -591,13 +597,18 @@ struct ExpressCommentsReelScreen: View {
         ExpressCommentsDepthRow(seen: seen, total: total)
           .padding(.top, 2)
       }
-      ExpressSourceChip(
-        model: model,
-        pageTitle: pageTitle,
-        onOpenVideo: { videoViewer = ExpressVideoItem(url: $0) }
-      )
-      .padding(.top, 10)
-      .padding(.bottom, 8)
+      if model.isTakesStream {
+        // Takes from several posts: no one source to show (Android's `bindSourceChip`).
+        Color.clear.frame(height: 8)
+      } else {
+        ExpressSourceChip(
+          model: model,
+          pageTitle: pageTitle,
+          onOpenVideo: { videoViewer = ExpressVideoItem(url: $0) }
+        )
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+      }
     }
     .padding(.horizontal, 16)
     .background(Color(ExpressColors.commentsBackground))
@@ -640,9 +651,22 @@ struct ExpressCommentsReelScreen: View {
       viewedNewTakes.insert(id)
       ExpressAnalytics.shared.capture(
         "New Take Viewed",
-        ["take_id": id, "position": index + 1, "post_id": postID]
+        [
+          "take_id": id, "position": index + 1,
+          // A stream of takes from several posts names each take's own.
+          "post_id": model.isTakesStream ? model.comments[index].postID : postID,
+        ]
       )
     }
+  }
+
+  /// A social search stream remembers the furthest take reached, in its own numbering, for
+  /// whoever opened it (Android's `noteStreamPosition` from `showListDepth`).
+  private func noteStreamPosition() {
+    guard model.stream != nil, !model.comments.isEmpty else { return }
+    model.noteStreamPosition(
+      model.streamNumber(pager.seen(through: pager.currentIndex, total: model.comments.count))
+    )
   }
 
   /// The topic card's title without a hashtag: the post's caption, else the page title.
@@ -652,6 +676,8 @@ struct ExpressCommentsReelScreen: View {
   }
 
   private func requestComposer() {
+    // Takes from several posts offer no "Add your take" (Android's `canAddTake`).
+    guard !model.isTakesStream else { return }
     // Android: "Add your take" (and the empty state's button) open the take sheet.
     take.open(source: "take_button", picker: false, model: model, fallbackTitle: takeTitle)
   }
@@ -978,6 +1004,8 @@ private struct ExpressReelVideoPage: View {
   let title: String
   let isCurrent: Bool
   let showsTakeLabel: Bool
+  /// The "Add your take" pill; not on a stream of takes from several posts.
+  var canAddTake = true
   let seen: Int
   let previousSeen: Int
   let total: Int
@@ -1029,14 +1057,16 @@ private struct ExpressReelVideoPage: View {
         .padding(.trailing, 60)
     }
     .overlay(alignment: .topTrailing) {
-      ExpressReelTakeBubble(
-        startsExpanded: showsTakeLabel,
-        isCurrent: isCurrent,
-        foldSignal: karmaRunHere,
-        onTap: onAddTake
-      )
-      .padding(.top, 22)
-      .padding(.trailing, 12)
+      if canAddTake {
+        ExpressReelTakeBubble(
+          startsExpanded: showsTakeLabel,
+          isCurrent: isCurrent,
+          foldSignal: karmaRunHere,
+          onTap: onAddTake
+        )
+        .padding(.top, 22)
+        .padding(.trailing, 12)
+      }
     }
     .overlay(alignment: .bottomLeading) { commentBlock }
     .overlay(alignment: .bottomTrailing) { rail }
@@ -1224,7 +1254,13 @@ private struct ExpressReelVideoPage: View {
           .lineLimit(1)
           .frame(maxWidth: 200, alignment: .leading)
           .fixedSize(horizontal: true, vertical: false)
-        if let date = comment.createdDate {
+        // "Started this conversation" stands where the age goes (social search streams).
+        if let label = comment.streamLabel {
+          Text(label)
+            .font(.system(size: 11))
+            .foregroundColor(Color(expressARGB: 0xA8FF_FFFF))
+            .lineLimit(1)
+        } else if let date = comment.createdDate {
           Text(ExpressRelativeTime.string(from: date))
             .font(.system(size: 11))
             .foregroundColor(Color(expressARGB: 0xA8FF_FFFF))
@@ -1404,6 +1440,7 @@ private struct ExpressReelStreamProgress: View {
 
   @State private var shown = 0
   @State private var visible = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: 8) {
@@ -1418,7 +1455,8 @@ private struct ExpressReelStreamProgress: View {
         .frame(height: 3)
         .frame(maxHeight: .infinity)
       }
-      Text("\(shown) / \(total)")
+      // "6 / 1,284": thousands separators (video-progress-1b §2).
+      Text("\(shown.formatted()) / \(total.formatted())")
         .font(.system(size: 12, weight: .medium).monospacedDigit())
         .foregroundColor(Color(expressARGB: 0xE6FF_FFFF))
         .shadow(color: Color(expressARGB: 0x5900_0000), radius: 1.5, x: 0, y: 1)
@@ -1433,10 +1471,13 @@ private struct ExpressReelStreamProgress: View {
         withAnimation(.easeOut(duration: 0.15)) { visible = false }
         return
       }
-      shown = previousSeen > 0 ? previousSeen : seen
+      // With Reduce Motion the fill and counter skip their tween and show the final value.
+      shown = previousSeen > 0 && !reduceMotion ? previousSeen : seen
       withAnimation(.timingCurve(0.33, 1, 0.68, 1, duration: 0.25)) { visible = true }
       try? await Task.sleep(nanoseconds: 200_000_000)
-      withAnimation(.easeInOut(duration: 0.4)) { shown = seen }
+      if !reduceMotion {
+        withAnimation(.easeInOut(duration: 0.4)) { shown = seen }
+      }
       try? await Task.sleep(nanoseconds: 2_100_000_000)
       guard !Task.isCancelled else { return }
       withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 0.4)) { visible = false }

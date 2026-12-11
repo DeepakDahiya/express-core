@@ -69,6 +69,14 @@ struct ExpressPostCardView: View {
   var mediaAspectRatio: CGFloat? = nil
   /// The feed's shared video player; video posts autoplay through it.
   var videos: ExpressFeedVideoPlayback? = nil
+  /// Search results only (Android's embedded `PostListAdapter`): the caption's words that matched
+  /// the search, behind the wasabi marker. Empty on Home, which leaves the caption as it was.
+  var matchedWords: [String] = []
+  /// How far the marker has swept in, 0...1; the results sheet sweeps it as its cards arrive.
+  var markerProgress: CGFloat = 1
+  /// Search results only: shown in the media slot instead of the post's media (a new
+  /// conversation's first take as a quote, Android's `ExactPostHero.showQuoteInMedia`).
+  var mediaOverride: AnyView? = nil
   var onOpen: () -> Void
   /// The reaction rail: always the comments.
   var onOpenRail: (() -> Void)? = nil
@@ -107,8 +115,9 @@ struct ExpressPostCardView: View {
 
   private var card: some View {
     let voice = ExpressFeedVoice.of(post)
+    let hasMedia = post.hasMedia || mediaOverride != nil
     // Android's rail sits on the media when the media ends the card; a voice row ends it instead.
-    let railFollowsMedia = post.hasMedia && voice == nil
+    let railFollowsMedia = hasMedia && voice == nil
     return ZStack(alignment: .topTrailing) {
       VStack(alignment: .leading, spacing: 0) {
         authorRow
@@ -118,11 +127,11 @@ struct ExpressPostCardView: View {
             .padding(.top, 10)
         }
         // On a photo or video the callout sits on the media; on a text post it's a panel.
-        if let newTakes, !post.hasMedia {
+        if let newTakes, !hasMedia {
           newTakesPanel(newTakes)
             .padding(.top, 10)
         }
-        if post.hasMedia {
+        if hasMedia {
           mediaView
             .padding(.top, 12)
         }
@@ -195,6 +204,8 @@ struct ExpressPostCardView: View {
     ExpressFeedCaption(
       caption: caption,
       isExpanded: isExpanded,
+      matchedWords: matchedWords,
+      markerProgress: markerProgress,
       onToggle: onToggleExpanded,
       onOpen: onOpen
     )
@@ -213,8 +224,10 @@ struct ExpressPostCardView: View {
       .aspectRatio(mediaAspectRatio ?? post.mediaAspectRatio ?? (16 / 9), contentMode: .fit)
       .frame(maxWidth: .infinity)
       .overlay {
-        // The image doubles as the video's poster.
-        if let imageURL = post.mediaImageURL {
+        if let mediaOverride {
+          mediaOverride
+        } else if let imageURL = post.mediaImageURL {
+          // The image doubles as the video's poster.
           WebImageReader(url: imageURL) { image in
             if let image {
               Image(uiImage: image).resizable().scaledToFill()
@@ -225,7 +238,7 @@ struct ExpressPostCardView: View {
         }
       }
       .overlay {
-        if let videoURL = post.mediaVideoURL {
+        if mediaOverride == nil, let videoURL = post.mediaVideoURL {
           if let videos {
             ExpressFeedVideoOverlay(
               playback: videos,
@@ -304,6 +317,9 @@ private struct ExpressFeedCaption: View {
 
   let caption: String
   let isExpanded: Bool
+  /// Search results: words to mark (none on Home) and how far the marker has swept in.
+  var matchedWords: [String] = []
+  var markerProgress: CGFloat = 1
   /// Opens or folds the caption (the card's `onToggleExpanded`, which sends the expand event).
   var onToggle: () -> Void
   var onOpen: () -> Void
@@ -335,7 +351,11 @@ private struct ExpressFeedCaption: View {
   }
 
   private var text: Text {
-    Text(caption)
+    let content =
+      matchedWords.isEmpty
+      ? Text(caption)
+      : Text(ExpressSearchMarks.swept(caption, words: matchedWords, progress: markerProgress))
+    return content
       .font(.system(size: 14))
       .foregroundColor(Color(ExpressColors.postCaption))
   }
