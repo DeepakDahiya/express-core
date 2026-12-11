@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Tämä sivusto on alkanut estää joitain mainosten estokeinoja, mikä tarkoittaa, että kyseinen sivusto ei välttämättä toimi odotetulla tavalla.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "Tämän ongelman ratkaisemiseksi Express Browser voi säätää suojasi asetuksia puolestasi. Säätämisen jälkeen voit yrittää katsoa tätä sisältöä Brave-mediasoittimessa.";
+"AntiAdBlockWarningDescription2" = "Tämän ongelman ratkaisemiseksi UGC voi säätää suojasi asetuksia puolestasi. Säätämisen jälkeen voit yrittää katsoa tätä sisältöä Brave-mediasoittimessa.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Säilytä nykyiset asetukset";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Palaa takaisin";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Koska pyysit aggressiivisesti estämään seuraimet ja mainokset, Express Browser estää tämän sivuston ennen ensimmäistä verkkoyhteyttä.";
+"DomainBlockedPageDescription" = "Koska pyysit aggressiivisesti estämään seuraimet ja mainokset, UGC estää tämän sivuston ennen ensimmäistä verkkoyhteyttä.";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Express Browser on estänyt seuraavaa sivustoa latautumasta:";
+"DomainBlockedPageMessage" = "UGC on estänyt seuraavaa sivustoa latautumasta:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Tämä sivusto voi yrittää seurata sinua muilla sivustoilla";

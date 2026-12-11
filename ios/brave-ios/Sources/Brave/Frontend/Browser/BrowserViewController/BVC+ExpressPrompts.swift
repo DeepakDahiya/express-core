@@ -198,7 +198,7 @@ extension BrowserViewController {
       else { return }
       let alert = UIAlertController(
         title: "Update available",
-        message: "Express Browser \(release.version) is on the App Store.",
+        message: "UGC \(release.version) is on the App Store.",
         preferredStyle: .alert
       )
       alert.addAction(

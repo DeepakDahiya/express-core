@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Deze site blokkeert nu bepaalde advertentieblokkeringen, waardoor de site mogelijk niet zoals verwacht werkt.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "Om dit probleem op te lossen, kan Express Browser de Shields-instellingen voor jou aanpassen. Daarna kun je deze content in Brave Player bekijken.";
+"AntiAdBlockWarningDescription2" = "Om dit probleem op te lossen, kan UGC de Shields-instellingen voor jou aanpassen. Daarna kun je deze content in Brave Player bekijken.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Behoud huidige instellingen";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Ga terug";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Je hebt gekozen voor de agressieve blokkering van trackers en advertenties. Daarom blokkeert Express Browser deze site vóór de eerste netwerkverbinding.";
+"DomainBlockedPageDescription" = "Je hebt gekozen voor de agressieve blokkering van trackers en advertenties. Daarom blokkeert UGC deze site vóór de eerste netwerkverbinding.";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Express Browser heeft voorkomen dat de volgende site werd geladen:";
+"DomainBlockedPageMessage" = "UGC heeft voorkomen dat de volgende site werd geladen:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Deze site probeert je mogelijk via andere sites te volgen";

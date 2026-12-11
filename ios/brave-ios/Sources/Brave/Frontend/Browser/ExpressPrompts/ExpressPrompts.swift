@@ -98,17 +98,18 @@ struct ExpressDefaultBrowserSheet: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Image(systemName: "safari")
-        .font(.system(size: 44, weight: .regular))
-        .foregroundColor(Color(expressARGB: 0xFF57_7DFF))
+      // The UGC app icon, as Android's sheet shows it (be_logo) beside the title.
+      Image("ugc-app-icon", bundle: .module)
+        .resizable()
+        .frame(width: 52, height: 52)
         .padding(.top, 28)
         .accessibilityHidden(true)
-      Text("To improve your privacy, set Express Browser as your default browser")
+      Text("To improve your privacy, set UGC as your default browser")
         .font(.system(size: 20, weight: .semibold))
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 16)
-      Text("On the next screen, tap Default Browser App and choose Express Browser.")
+      Text("On the next screen, tap Default Browser App and choose UGC.")
         .font(.system(size: 15))
         .foregroundColor(.secondary)
         .multilineTextAlignment(.center)

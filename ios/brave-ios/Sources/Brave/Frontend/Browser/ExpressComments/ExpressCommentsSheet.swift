@@ -2309,7 +2309,7 @@ enum ExpressCommentShare {
   static func link(for comment: ExpressComment) -> URL? {
     let ids = ExpressYouTubeIDs.shared
     guard !ids.isYouTubeOnly(comment) else { return nil }
-    return URL(string: "https://browser.express/view?id=\(ids.expressID(for: comment))")
+    return URL(string: "https://\(ExpressReferralLink.host)/view?id=\(ids.expressID(for: comment))")
   }
 
   /// Android's share text, word for word.

@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Laman ini sudah mula menyekat beberapa penyekat iklan, bermakna laman mereka mungkin tidak akan berfungsi seperti yang dijangkakan.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "Untuk menangani isu ini, Express Browser boleh melaraskan tetapan perisai anda untuk anda. Setelah dilaraskan, anda boleh cuba menonton kandungan ini dalam Pemain Brave.";
+"AntiAdBlockWarningDescription2" = "Untuk menangani isu ini, UGC boleh melaraskan tetapan perisai anda untuk anda. Setelah dilaraskan, anda boleh cuba menonton kandungan ini dalam Pemain Brave.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Simpan Tetapan Semasa";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Pergi Ke Belakang";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Disebabkan anda telah membuat permintaan untuk menyekat penjejak dan iklan secara tegas, Express Browser menyekat laman ini sebelum sambungan rangkaian yang pertama.";
+"DomainBlockedPageDescription" = "Disebabkan anda telah membuat permintaan untuk menyekat penjejak dan iklan secara tegas, UGC menyekat laman ini sebelum sambungan rangkaian yang pertama.";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Express Browser telah menghalang laman web berikut daripada pemuatan:";
+"DomainBlockedPageMessage" = "UGC telah menghalang laman web berikut daripada pemuatan:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Laman Ini Mungkin Cuba Menjejaki Anda Merentas Laman Lain";

@@ -11,7 +11,7 @@
 "AccessPhotoDeniedAlertMessage" = "Tämän avulla voit tallentaa kuvia kameran kuviin.";
 
 /* See http://mzl.la/1G7uHo7 */
-"AccessPhotoDeniedAlertTitle" = "Express Browser haluaa käyttää valokuviasi";
+"AccessPhotoDeniedAlertTitle" = "UGC haluaa käyttää valokuviasi";
 
 /* Label to display in the Discoverability overlay for keyboard shortcuts */
 "addBookmarkTitle" = "Lisää kirjanmerkki";
@@ -44,7 +44,7 @@
 "AlwaysShow" = "Käytössä";
 
 /* Touch ID or PIN entry prompt subtitle when accessing Brave with the Browser Lock feature enabled */
-"AuthenticationLoginsTouchReason" = "Tämä todentaa Express Browserin käyttöoikeutesi";
+"AuthenticationLoginsTouchReason" = "Tämä todentaa UGCin käyttöoikeutesi";
 
 /* Label for Cancel button */
 "AuthPromptAlertCancelButtonTitle" = "Peruuta";
@@ -233,7 +233,7 @@
 "BraveTranslate.settingsScreenTitle" = "Kääntäjä";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
-"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Kun asetus on käytössä, Express Browser tunnistaa automaattisesti sivusi nykyisen kielen ja näyttää URL-palkissa käännä-painikkeen.";
+"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Kun asetus on käytössä, UGC tunnistaa automaattisesti sivusi nykyisen kielen ja näyttää URL-palkissa käännä-painikkeen.";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
 "BraveTranslate.settingsTranslateEnabledOptionTitle" = "Kääntäminen käytössä";
@@ -248,7 +248,7 @@
 "BrowserLock" = "Selaimen lukitus";
 
 /* Description for setting to enable the browser lock privacy feature */
-"BrowserLockDescription" = "Avaa Express Browserin lukitus Touch ID:llä, Face ID:llä tai salasanalla.";
+"BrowserLockDescription" = "Avaa UGCin lukitus Touch ID:llä, Face ID:llä tai salasanalla.";
 
 /* Settings item for clearing browsing history */
 "BrowsingHistory" = "Selaushistoria";
@@ -263,13 +263,13 @@
 "callout.bottomBarCalloutDescription" = "Siirrä osoitepalkki, välilehdet, kirjanmerkit ja muut työkalut selaimen alaosaan.";
 
 /* Title for Bottom Bar Callout View */
-"callout.bottomBarCalloutTitle" = "Mukauta Express Browser -välilehtipalkkia";
+"callout.bottomBarCalloutTitle" = "Mukauta UGC -välilehtipalkkia";
 
 /* Description - Description used for main button in Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutButtonDescription" = "Asetetaanko Express Browser oletusselaimeksi?";
+"callout.defaultBrowserCalloutButtonDescription" = "Asetetaanko UGC oletusselaimeksi?";
 
 /* Subtitle - Description for Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutDescription" = "Kun Express Browser on käytössä oletuksena, jokainen napsauttamasi linkki avautuu Express Browserin tietosuoja-asetusten suojaamana.";
+"callout.defaultBrowserCalloutDescription" = "Kun UGC on käytössä oletuksena, jokainen napsauttamasi linkki avautuu UGCin tietosuoja-asetusten suojaamana.";
 
 /* Title for main button in Default Browser Full Screen Callout */
 "callout.defaultBrowserCalloutPrimaryButtonTitle" = "Aseta oletusarvoiseksi";
@@ -596,25 +596,25 @@
 "defaultBrowserCallout.introOpenSettingsButtonText" = "Avaa asetukset";
 
 /* Primary text on default browser popup screen */
-"defaultBrowserCallout.introPrimaryText" = "Avaa kaikki linkit Express Browserilla suojellaksesi yksityisyyttäsi";
+"defaultBrowserCallout.introPrimaryText" = "Avaa kaikki linkit UGCilla suojellaksesi yksityisyyttäsi";
 
 /* Secondary text on default browser popup. */
 "defaultBrowserCallout.introSecondaryText" = "Suojaus estää seurantaohjelmat ja mainokset sekä säästää dataa ja aikaa jokaisella vierailemallasi sivulla";
 
 /* Tertiary text on default browser popup screen */
-"defaultBrowserCallout.introTertiaryText" = "Avaa asetukset, napauta Oletusarvoinen selainsovellus ja valitse Express Browser.";
+"defaultBrowserCallout.introTertiaryText" = "Avaa asetukset, napauta Oletusarvoinen selainsovellus ja valitse UGC.";
 
 /* Notification body to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationBody" = "Aseta Express Browser oletusselaimeksi";
+"defaultBrowserCallout.notificationBody" = "Aseta UGC oletusselaimeksi";
 
 /* Notification title to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationTitle" = "Hanki Express Browser -suojaus jokaisen linkin kohdalla";
+"defaultBrowserCallout.notificationTitle" = "Hanki UGC -suojaus jokaisen linkin kohdalla";
 
 /* No comment provided by engineer. */
 "defaultBrowserCalloutCloseAccesabilityLabel" = "Sulje oletusarvoisen selaimen kehote";
 
 /* Name for default Brave theme. */
-"defaultThemeName" = "Oletisarvoinen Express Browser";
+"defaultThemeName" = "Oletisarvoinen UGC";
 
 /* No comment provided by engineer. */
 "Delete" = "Poista";
@@ -719,7 +719,7 @@
 "ErrorPageReloadButtonTitle" = "Lataa uudelleen";
 
 /* Additional warning text when clicking the Advanced button on error pages. %@ is a placeholder, do not localize it. Do not localize <br />. */
-"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ käyttää yleensä salausta tietojesi suojaamiseen. Kun Express Browser yritti muodostaa yhteyden kohteeseen %2$@, sivusto lähetti tällä kertaa takaisin epätavalliset ja virheelliset kirjautumistiedot. Näin voi käydä, kun hyökkääjä yrittää teeskennellä olevansa %3$@ tai kun Wi-Fi-kirjautumisnäyttö on katkaissut yhteyden. Tietosi ovat edelleen turvassa, koska Express Browser katkaisi yhteyden ennen tietojen vaihtoa.<br />Et voi juuri nyt käytä kohteessa %4$@, koska verkkosivusto käyttää varmenteen kiinnitystä. Verkkovirheet ja hyökkäykset ovat yleensä tilapäisiä, joten tämä sivu todennäköisesti toimii myöhemmin.";
+"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ käyttää yleensä salausta tietojesi suojaamiseen. Kun UGC yritti muodostaa yhteyden kohteeseen %2$@, sivusto lähetti tällä kertaa takaisin epätavalliset ja virheelliset kirjautumistiedot. Näin voi käydä, kun hyökkääjä yrittää teeskennellä olevansa %3$@ tai kun Wi-Fi-kirjautumisnäyttö on katkaissut yhteyden. Tietosi ovat edelleen turvassa, koska UGC katkaisi yhteyden ennen tietojen vaihtoa.<br />Et voi juuri nyt käytä kohteessa %4$@, koska verkkosivusto käyttää varmenteen kiinnitystä. Verkkovirheet ja hyökkäykset ovat yleensä tilapäisiä, joten tämä sivu todennäköisesti toimii myöhemmin.";
 
 /* Additional warning text when clicking the Advanced button on error pages */
 "ErrorPagesAdvancedWarningDetails" = "Palvelin ei pystynyt todistamaan, että se on %@; laitteesi käyttöjärjestelmä ei pidä suojausvarmennetta luotettavana. Tämä voi johtua virheellisestä määrityksestä tai siitä, että hyökkääjä yrittää siepata yhteytesi.";
@@ -770,13 +770,13 @@
 "expressPrivateNTP.notSavedForms" = "Lomakkeisiin syötetyt tiedot";
 
 /* Introduces a bulleted list of data that private mode doesn't save. The text between <em> and </em> is highlighted. */
-"expressPrivateNTP.notSavedHeader" = "Express Browser <em>ei tallenna</em> näitä tietoja:";
+"expressPrivateNTP.notSavedHeader" = "UGC <em>ei tallenna</em> näitä tietoja:";
 
 /* Bullet point: data that private mode doesn't save. 'Browsing history' is the history of visited websites. */
 "expressPrivateNTP.notSavedHistory" = "Selaushistoriasi";
 
 /* Subtitle of the private new tab page, under its title. */
-"expressPrivateNTP.subtitle" = "Muut laitteen käyttäjät eivät näe toimintaasi, joten voit selata yksityisesti. Tämä ei vaikuta siihen, miten avaamasi sivustot ja niiden käyttämät palvelut, mukaan lukien Express Browser, keräävät dataa. Lataukset ja kirjanmerkit tallennetaan.";
+"expressPrivateNTP.subtitle" = "Muut laitteen käyttäjät eivät näe toimintaasi, joten voit selata yksityisesti. Tämä ei vaikuta siihen, miten avaamasi sivustot ja niiden käyttämät palvelut, mukaan lukien UGC, keräävät dataa. Lataukset ja kirjanmerkit tallennetaan.";
 
 /* Title of the private new tab page. Private mode hides your browsing from other people using the same device; it does not make you anonymous. */
 "expressPrivateNTP.title" = "Olet siirtynyt yksityiseen tilaan";
@@ -1220,7 +1220,7 @@
 "OBSearchEngineDetail" = "Valitse oletushakukone";
 
 /* Title for search engine onboarding screen */
-"OBSearchEngineTitle" = "Tervetuloa Express Browseriin";
+"OBSearchEngineTitle" = "Tervetuloa UGCiin";
 
 /* Detail text for shields onboarding screen */
 "OBShieldsDetail" = "Estä yksityisyyttäsi loukkaavat mainokset ja seurantaohjelmat, jotta voit selata verkkoa ilman, että sinua seurataan.";
@@ -1238,7 +1238,7 @@
 "onboarding.blockedAdsOnboardingBigTechInformationText" = "%1$@ ja %2$lld muuta mainosta ja seurantaohjelmaa estetty";
 
 /* The footnote indicating what Brave shields is blocking */
-"onboarding.blockedAdsOnboardingFootnoteText" = "Näet kaikki Express Browserin jokaisella sivulla estämät huonot asiat Shieldsillä.";
+"onboarding.blockedAdsOnboardingFootnoteText" = "Näet kaikki UGCin jokaisella sivulla estämät huonot asiat Shieldsillä.";
 
 /* The text describing user where they should press in order to open Shield panel */
 "onboarding.blockedAdsOnboardingInstructionsText" = "Tarkastele Shieldisiä napauttamalla";
@@ -1265,13 +1265,13 @@
 "onboarding.ntpOnboardingPopOverTrackerDescription" = "Seurantaohjelmien ja mainosten estämisen jälkeen verkkosivustot käyttävät vähemmän dataa ja latautuvat paljon nopeammin.";
 
 /* Description for the Omnibox (URL Bar) pop-over that describes faster load times. */
-"onboarding.omniboxOnboardingPopOverDescription" = "Koe Express Browserin takaama ero:\nEi mainoksia. Ei seurantaa. Nopeampi sivujen lataus.";
+"onboarding.omniboxOnboardingPopOverDescription" = "Koe UGCin takaama ero:\nEi mainoksia. Ei seurantaa. Nopeampi sivujen lataus.";
 
 /* Title for the Omnibox (URL Bar) pop-over that describes faster load times. */
 "onboarding.omniboxOnboardingPopOverTitle" = "Kirjoita verkkosivuston nimi tai URL";
 
 /* Title for Welcome Screen in Onboarding */
-"onboarding.welcomeScreenTitle" = "Tervetuloa Express Browseriin";
+"onboarding.welcomeScreenTitle" = "Tervetuloa UGCiin";
 
 /* Continue button to navigate to next onboarding screen. */
 "OnboardingContinueButton" = "Jatka";
@@ -1520,7 +1520,7 @@
 "PersistentPrivateBrowsing" = "Jatkuva yksityinen selaus";
 
 /* Persistent private browsing alert message to existing users */
-"PersistentPrivateBrowsingAlertMessage" = "Sallii Express Browserin palauttaa yksityisen selauksen välilehdet, vaikka sulkisit sovelluksen ja avaisit sen uudelleen.";
+"PersistentPrivateBrowsingAlertMessage" = "Sallii UGCin palauttaa yksityisen selauksen välilehdet, vaikka sulkisit sovelluksen ja avaisit sen uudelleen.";
 
 /* Persistent private browsing alert title to existing users */
 "PersistentPrivateBrowsingAlertTitle" = "Palauta yksityiset välilehdet";
@@ -1982,7 +1982,7 @@
 "privacyHub.notificationCalloutButtonText" = "Ota ilmoitukset käyttöön";
 
 /* Message of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
-"privacyHub.notificationMessage" = "Tiivistelmä siitä, kuinka Express Browser suojeli sinua verkossa tällä viikolla.";
+"privacyHub.notificationMessage" = "Tiivistelmä siitä, kuinka UGC suojeli sinua verkossa tällä viikolla.";
 
 /* Title of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
 "privacyHub.notificationTitle" = "Viikoittainen yksityisyysraportti";
@@ -2072,10 +2072,10 @@
 "PrivateBrowsingOnlyWarning" = "Vain yksityinen selaus -tila sulkee kaikki avoinna olevat välilehdet ja kirjaa sinut ulos kaikista sivustoista.";
 
 /* Private tab details */
-"PrivateTabBody" = "Yksityisiä välilehtiä ei tallenneta Express Browseriin, mutta ne eivät tee sinusta anonyymiä verkossa. Sivustot, joilla käyt yksityisellä välilehdellä, eivät näy historiassasi, ja niiden evästeet katoavat aina, kun suljet ne – niistä ei jää jälkeäkään Express Browseriin. Lataukset kuitenkin tallennetaan.\nMobiilioperaattorisi (tai sen Wi-Fi-verkon tai VPN:n omistaja, johon olet yhteydessä) voi nähdä, millä sivustoilla vierailet, ja kyseiset sivustot saavat tietoonsa julkisen IP-osoitteesi, jopa yksityisillä välilehdillä.";
+"PrivateTabBody" = "Yksityisiä välilehtiä ei tallenneta UGCiin, mutta ne eivät tee sinusta anonyymiä verkossa. Sivustot, joilla käyt yksityisellä välilehdellä, eivät näy historiassasi, ja niiden evästeet katoavat aina, kun suljet ne – niistä ei jää jälkeäkään UGCiin. Lataukset kuitenkin tallennetaan.\nMobiilioperaattorisi (tai sen Wi-Fi-verkon tai VPN:n omistaja, johon olet yhteydessä) voi nähdä, millä sivustoilla vierailet, ja kyseiset sivustot saavat tietoonsa julkisen IP-osoitteesi, jopa yksityisillä välilehdillä.";
 
 /* Private tab detail text */
-"PrivateTabDetails" = "Yksityisten välilehtien käyttäminen muuttaa vain sitä, mitä Express Browser voi tehdä laitteellasi, se ei muuta kenenkään muun käyttäytymistä.\n\nSivustot saavat aina tietoonsa IP-osoitteesi, kun vierailet niillä. Sen perusteella ne voivat usein arvata karkeasti missä olet – tyypillisesti kaupunkisi. Joskus tämä sijainnin arvaus voi olla paljon tarkempi. Sivustot tietävät myös kaiken, mitä kerrot niille, kuten hakutermit. Jos kirjaudut sisään sivustolle, ne tietävät sinun olevan kyseisen tilin omistaja. Olet silti kirjautuneena ulos, kun suljet yksityiset välilehdet, koska Express Browser poistaa evästeen, joka pitää sinut kirjautuneena sisään.\n\n Kuka tahansa, joka yhdistää sinut Internetiin (internet-palveluntarjoajasi), voi nähdä kaiken toimintasi verkossa. Usein tämä on mobiilioperaattorisi. Jos olet yhteydessä Wi-Fi-verkkoon, tämä on kyseisen verkon omistaja, ja jos käytät VPN:ää, se on VPN:n ylläpitäjä. Internet-palveluntarjoajasi voi nähdä, millä sivustoilla käyt. Jos kyseiset sivustot käyttävät HTTPS:ää, Internet-palveoluntarjoajasi voi tehdä enintään valistuneen arvauksen siitä, mitä teet kyseisillä sivustoilla. Mutta jos sivusto käyttää vain HTTP:tä, Internet-palveluntarjoajasi näkee kaiken: hakutermit, lukemasi sivut ja seuraamasi linkit.\n\n Jos työnantaja hallinnoi laitettasi, hän saattaa myös seurata, mitä teet sillä. Yksityisten välilehtien käyttäminen ei todennäköisesti estä työnantajaa selvittämästä, millä sivustoilla olet käynyt. Myös joku muu, jolla on pääsy käsiksi laitteeseesi, on voinut asentaa ohjelmiston, joka seuraa toimintaasi, eivätkä yksityiset välilehdet suojaa sinua tällaisessa tilanteessa.";
+"PrivateTabDetails" = "Yksityisten välilehtien käyttäminen muuttaa vain sitä, mitä UGC voi tehdä laitteellasi, se ei muuta kenenkään muun käyttäytymistä.\n\nSivustot saavat aina tietoonsa IP-osoitteesi, kun vierailet niillä. Sen perusteella ne voivat usein arvata karkeasti missä olet – tyypillisesti kaupunkisi. Joskus tämä sijainnin arvaus voi olla paljon tarkempi. Sivustot tietävät myös kaiken, mitä kerrot niille, kuten hakutermit. Jos kirjaudut sisään sivustolle, ne tietävät sinun olevan kyseisen tilin omistaja. Olet silti kirjautuneena ulos, kun suljet yksityiset välilehdet, koska UGC poistaa evästeen, joka pitää sinut kirjautuneena sisään.\n\n Kuka tahansa, joka yhdistää sinut Internetiin (internet-palveluntarjoajasi), voi nähdä kaiken toimintasi verkossa. Usein tämä on mobiilioperaattorisi. Jos olet yhteydessä Wi-Fi-verkkoon, tämä on kyseisen verkon omistaja, ja jos käytät VPN:ää, se on VPN:n ylläpitäjä. Internet-palveluntarjoajasi voi nähdä, millä sivustoilla käyt. Jos kyseiset sivustot käyttävät HTTPS:ää, Internet-palveoluntarjoajasi voi tehdä enintään valistuneen arvauksen siitä, mitä teet kyseisillä sivustoilla. Mutta jos sivusto käyttää vain HTTP:tä, Internet-palveluntarjoajasi näkee kaiken: hakutermit, lukemasi sivut ja seuraamasi linkit.\n\n Jos työnantaja hallinnoi laitettasi, hän saattaa myös seurata, mitä teet sillä. Yksityisten välilehtien käyttäminen ei todennäköisesti estä työnantajaa selvittämästä, millä sivustoilla olet käynyt. Myös joku muu, jolla on pääsy käsiksi laitteeseesi, on voinut asentaa ohjelmiston, joka seuraa toimintaasi, eivätkä yksityiset välilehdet suojaa sinua tällaisessa tilanteessa.";
 
 /* Private tab information link */
 "PrivateTabLink" = "Lue lisää yksityisistä välilehdistä.";
@@ -2087,7 +2087,7 @@
 "QuickSearchEngines" = "Pikahakukoneet";
 
 /* Open the App Store to rate Brave. */
-"RateBrave" = "Arvostele Express Browser";
+"RateBrave" = "Arvostele UGC";
 
 /* Accessibility label for button increasing font size in display settings of reader mode */
 "ReaderModeBiggerFontButtonAccessibilityLabel" = "Suurenna tekstin kokoa";
@@ -2276,10 +2276,10 @@
 "RestoreTabNegativeButtonTitle" = "Ei";
 
 /* Restore Tabs Prompt Description */
-"RestoreTabOnCrashAlertMessage" = "Valitettavasti Express Browser kaatui tai ei sulkeutunut kunnolla.\nPalautetaanko välilehdet?";
+"RestoreTabOnCrashAlertMessage" = "Valitettavasti UGC kaatui tai ei sulkeutunut kunnolla.\nPalautetaanko välilehdet?";
 
 /* Restore Tabs Prompt Title */
-"RestoreTabOnCrashAlertTitle" = "Express Browser suljettiin yllättäen.";
+"RestoreTabOnCrashAlertTitle" = "UGC suljettiin yllättäen.";
 
 /* Body for Brave Talk rewards opt-in screen */
 "rewards.braveTalkRewardsOptInBody" = "Brave-palkintojen avulla voit tarkastella Brave-mainosverkoston yksityisyyttä suojelevia mainoksia. Ei seurantaohjelmia. Ei hidastavia tekijöitä. Ja tietosi pysyvät täysin suojattuina.";
@@ -2606,7 +2606,7 @@
 "searchSuggestionsSubtitle" = "Haluatko ottaa hakuehdotukset käyttöön?";
 
 /* Title of an action that allows user to perform a one-click web search for selected text */
-"SearchWithBrave" = "Hae Express Browserilla";
+"SearchWithBrave" = "Hae UGCilla";
 
 /* Settings security section title */
 "Security" = "Turvallisuus";
@@ -2615,16 +2615,16 @@
 "sendButtonTitle" = "Lähetä";
 
 /* Message displayed in the crash dialog above the buttons used to select when sending reports */
-"SendCrashReportAlertMessage" = "Lähetetäänkö virheraportti, jotta Express Browser voi korjata ongelman?";
+"SendCrashReportAlertMessage" = "Lähetetäänkö virheraportti, jotta UGC voi korjata ongelman?";
 
 /* Title for prompt displayed to user after the app crashes */
-"SendCrashReportAlertTitle" = "Hups! Express Browser kaatui";
+"SendCrashReportAlertTitle" = "Hups! UGC kaatui";
 
 /* Used as a button label for crash dialog prompt */
 "SendReportButtonTitle" = "Lähetä raportti";
 
 /* No comment provided by engineer. */
-"setDefaultBrowserCalloutTitle" = "Express Browser voidaan nyt asettaa oletusselaimeksi iOS-laitteissa. Avaa asetukset napauttamalla tätä.";
+"setDefaultBrowserCalloutTitle" = "UGC voidaan nyt asettaa oletusselaimeksi iOS-laitteissa. Avaa asetukset napauttamalla tätä.";
 
 /* Settings item to set the Brave as a default browser on the iOS device. */
 "setDefaultBrowserSettingsCell" = "Aseta oletusselaimeksi";
@@ -2648,7 +2648,7 @@
 "settings.autocloseTabsSetting" = "Sulje välilehdet";
 
 /* Description of autoclose tabs feature. */
-"settings.autocloseTabsSettingFooter" = "Anna Express Browserille lupa sulkea automaattisesti välilehdet, joita ei ole äskettäin katsottu.";
+"settings.autocloseTabsSettingFooter" = "Anna UGCille lupa sulkea automaattisesti välilehdet, joita ei ole äskettäin katsottu.";
 
 /* Label for the navigation link to quality settings view */
 "settings.highestQualityPlayback" = "Korkealaatuisin toisto";
@@ -2663,7 +2663,7 @@
 "settings.media.rootSetting" = "Media";
 
 /* A toggle label which lets the user always open YouTube urls in Brave */
-"settings.openYouTubeInBrave" = "Avaa YouTube-linkit Express Browserissa";
+"settings.openYouTubeInBrave" = "Avaa YouTube-linkit UGCissa";
 
 /* No comment provided by engineer. */
 "settings.privacy.screenTimeSetting" = "Ota näyttöaika käyttöön";
@@ -2759,7 +2759,7 @@
 "ShieldsDefaultsFooter" = "Nämä ovat oletusarvoiset suojausasetukset uusille sivustoille. Näiden muuttaminen ei vaikuta voimassa oleviin sivukohtaisiin asetuksiin.";
 
 /* No comment provided by engineer. */
-"ShieldsDownDisclaimer" = "Selaat tätä sivustoa ilman Express Browserin tietosuojaa. Eikö se toimi kunnolla, kun Shields on käytössä?";
+"ShieldsDownDisclaimer" = "Selaat tätä sivustoa ilman UGCin tietosuojaa. Eikö se toimi kunnolla, kun Shields on käytössä?";
 
 /* shields overview message */
 "ShieldsOverview" = "Sivustosuojauksen avulla voit hallita, milloin mainokset ja seurantaohjelmat estetään kullakin sivustolla, jolla käyt. Jos haluat nähdä mainoksia tietyllä sivustolla, voit ottaa ne käyttöön täällä.";
@@ -2786,7 +2786,7 @@
 "shortcuts.activityTypeClearHistorySuggestedPhrase" = "Tyhjennä selaushistoria";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeClearHistoryTitle" = "Tyhjennä Express Browserin selaushistoria";
+"shortcuts.activityTypeClearHistoryTitle" = "Tyhjennä UGCin selaushistoria";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeEnableVPNDescription" = "Avaa selain uudessa välilehdessä ja ota VPN käyttöön";
@@ -2795,7 +2795,7 @@
 "shortcuts.activityTypeEnableVPNSuggestedPhrase" = "Ota VPN käyttöön";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeEnableVPNTitle" = "Avaa Express Browser ja ota VPN käyttöön";
+"shortcuts.activityTypeEnableVPNTitle" = "Avaa UGC ja ota VPN käyttöön";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeNewPrivateTabSuggestedPhrase" = "Avaa uusi yksityinen välilehti";
@@ -2816,7 +2816,7 @@
 "shortcuts.activityTypeOpenBookmarksSuggestedPhrase" = "Avaa kirjanmerkit";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenBookmarksTitle" = "Avaa Express Browserin kirjanmerkit";
+"shortcuts.activityTypeOpenBookmarksTitle" = "Avaa UGCin kirjanmerkit";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenBraveNewsTitle" = "Avaa Brave-uutiset";
@@ -2831,7 +2831,7 @@
 "shortcuts.activityTypeOpenHistoryListSuggestedPhrase" = "Avaa selainhistoria";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenHistoryListTitle" = "Avaa Express Browserin selainhistoria";
+"shortcuts.activityTypeOpenHistoryListTitle" = "Avaa UGCin selainhistoria";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenPlaylistDescription" = "Aloita videoiden toistaminen soittolistassa";
@@ -2852,7 +2852,7 @@
 "shortcuts.activityTypeOpenSyncedTabsTitle" = "Avaa välilehdet muista laitteista";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeTabDescription" = "Aloita verkkohaku turvallisesti Express Browserin avulla";
+"shortcuts.activityTypeTabDescription" = "Aloita verkkohaku turvallisesti UGCin avulla";
 
 /* No comment provided by engineer. */
 "shortcuts.customIntentOpenBookmarkSuggestedPhrase" = "Avaa kirjanmerkkisivusto";
@@ -2864,7 +2864,7 @@
 "shortcuts.customIntentOpenWebsiteSuggestedPhrase" = "Avaa verkkosivusto";
 
 /* Description for opening Brave Settings for altering Siri shortcut. */
-"shortcuts.shortcutOpenApplicationSettingsDescription" = "Tämä vaihtoehto avaa Express Browserin asetukset. Jos haluat muuttaa eri Siri-asetuksia, valitse Siri ja haku -valikkokohta ja mukauta asetuksia.";
+"shortcuts.shortcutOpenApplicationSettingsDescription" = "Tämä vaihtoehto avaa UGCin asetukset. Jos haluat muuttaa eri Siri-asetuksia, valitse Siri ja haku -valikkokohta ja mukauta asetuksia.";
 
 /* Button title that open application settings */
 "shortcuts.shortcutOpenApplicationSettingsTitle" = "Avaa asetukset";
@@ -2960,10 +2960,10 @@
 "SiteShieldSettings" = "Suojaukset";
 
 /* Title used when in warning pop-over when domain specific data save appears */
-"socialSharing.domainSpecificDataSavedTitle" = "Joka päivä tallennan tietoja selaamalla verkkoa Express Browserilla.";
+"socialSharing.domainSpecificDataSavedTitle" = "Joka päivä tallennan tietoja selaamalla verkkoa UGCilla.";
 
 /* Text used for social sharing together with Brave Shield values */
-"socialSharing.shareDescriptionTitle" = "Joka päivä tallennan tietoja selaamalla verkkoa Express Browserilla.";
+"socialSharing.shareDescriptionTitle" = "Joka päivä tallennan tietoja selaamalla verkkoa UGCilla.";
 
 /* Open search section of settings */
 "StandardTabSearch" = "Normaali välilehti";
@@ -3389,7 +3389,7 @@
 "themeQRCodeShareButton" = "Jaa...";
 
 /* Title for QR popup encouraging users to share the code with their friends. */
-"themeQRCodeShareTitle" = "Jaa Express Browser ystävillesi!";
+"themeQRCodeShareTitle" = "Jaa UGC ystävillesi!";
 
 /* Selection to automatically color/style the user interface. */
 "ThemesAutomaticOption" = "Automaattinen";
@@ -3542,19 +3542,19 @@
 "today.promoted" = "Promootio";
 
 /* Title for long press action sheet list which has item for rate / hide */
-"today.rateBraveCardActionSheetTitle" = "Arvioi Express Browser App Storessa";
+"today.rateBraveCardActionSheetTitle" = "Arvioi UGC App Storessa";
 
 /* Title for long press action that will hide Brave Rate Card */
 "today.rateBraveCardHideActionTitle" = "Piilota";
 
 /* Button title / Title for long press action that will perform an action which open AppStore Rate screen */
-"today.rateBraveCardRateActionTitle" = "Arvostele Express Browser";
+"today.rateBraveCardRateActionTitle" = "Arvostele UGC";
 
 /* Subtitle shown on the Rate Brave Card */
 "today.rateBraveCardSubtitle" = "Kerro meille mielipiteesi!";
 
 /* Title shown on the Rate Brave Card */
-"today.rateBraveCardTitle" = "Tykkäätkö Express Browserista?";
+"today.rateBraveCardTitle" = "Tykkäätkö UGCista?";
 
 /* No comment provided by engineer. */
 "today.refresh" = "Päivitä";
@@ -3635,13 +3635,13 @@
 "ViewOn" = "Näytä kohteessa %@";
 
 /* Explanation for warning alert why the microphone access required. */
-"voice.search.microphone.description.required" = "Myönnä mikrofonin käyttöoikeus iOS-järjestelmäasetuksissa, jotta Express Browser voi käyttää anonyymiä äänihakua.";
+"voice.search.microphone.description.required" = "Myönnä mikrofonin käyttöoikeus iOS-järjestelmäasetuksissa, jotta UGC voi käyttää anonyymiä äänihakua.";
 
 /* Title for warning alert microphone access is required. */
 "voice.search.microphone.title.required" = "Mikrofonin käyttöoikeus vaaditaan";
 
 /* Disclaimer for screen to search using voice. */
-"voice.search.screen.disclaimer" = "Express Browser ei tallenna tai jaa äänellä tehtyjä hakuja.";
+"voice.search.screen.disclaimer" = "UGC ei tallenna tai jaa äänellä tehtyjä hakuja.";
 
 /* The date your wallet was created */
 "WalletCreationDate" = "Lompakon luontipäivä";

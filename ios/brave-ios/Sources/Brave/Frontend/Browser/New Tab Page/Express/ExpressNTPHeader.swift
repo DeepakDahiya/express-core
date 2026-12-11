@@ -90,12 +90,14 @@ struct ExpressNTPHeaderView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Image("express-ntp-logo", bundle: .module)
+      // The "UGC." wordmark at the brand kit's home-page size, 44 pt tall, as on Android's
+      // ntp_header. Its letters flip for dark mode; the full stop stays pink.
+      Image("ugc-wordmark", bundle: .module)
         .resizable()
         .scaledToFit()
-        .frame(width: 200, height: 54)
+        .frame(height: 44)
         .padding(.top, 20)
-        .accessibilityLabel("Express")
+        .accessibilityLabel("UGC")
       searchBox
         .expressNTPSearchBox()
         .padding(.top, 24)

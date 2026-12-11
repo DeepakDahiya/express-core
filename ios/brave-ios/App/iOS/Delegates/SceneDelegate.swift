@@ -599,7 +599,7 @@ extension SceneDelegate {
     }
 
     if let url = userActivity.webpageURL {
-      // browser.express/refer?code=… attributes this install to the friend who shared it.
+      // getugc.app/refer?code=… attributes this install to the friend who shared it.
       scene.browserViewController?.handleExpressIncomingURL(url)
       switch UniversalLinkManager.universalLinkType(for: url, checkPath: false) {
       case .buyVPN:

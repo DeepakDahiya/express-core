@@ -11,7 +11,7 @@
 "AccessPhotoDeniedAlertMessage" = "Dette lar deg lagre bilder til kamerarullen.";
 
 /* See http://mzl.la/1G7uHo7 */
-"AccessPhotoDeniedAlertTitle" = "Express Browser vil ha tilgang til bildene dine";
+"AccessPhotoDeniedAlertTitle" = "UGC vil ha tilgang til bildene dine";
 
 /* Label to display in the Discoverability overlay for keyboard shortcuts */
 "addBookmarkTitle" = "Legg til bokmerke";
@@ -44,7 +44,7 @@
 "AlwaysShow" = "På";
 
 /* Touch ID or PIN entry prompt subtitle when accessing Brave with the Browser Lock feature enabled */
-"AuthenticationLoginsTouchReason" = "Dette autentiserer din tilgang til Express Browser";
+"AuthenticationLoginsTouchReason" = "Dette autentiserer din tilgang til UGC";
 
 /* Label for Cancel button */
 "AuthPromptAlertCancelButtonTitle" = "Avbryt";
@@ -233,7 +233,7 @@
 "BraveTranslate.settingsScreenTitle" = "Translate";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
-"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Express Browser vil automatisk oppdage språket siden er skrevet på, og vise en oversettelsesknapp i adresselinjen.";
+"BraveTranslate.settingsTranslateEnabledOptionDescription" = "UGC vil automatisk oppdage språket siden er skrevet på, og vise en oversettelsesknapp i adresselinjen.";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
 "BraveTranslate.settingsTranslateEnabledOptionTitle" = "Translate er aktivert";
@@ -248,7 +248,7 @@
 "BrowserLock" = "Nettleser Lås";
 
 /* Description for setting to enable the browser lock privacy feature */
-"BrowserLockDescription" = "Lås opp Express Browser med Touch ID, Face ID eller systempassord.";
+"BrowserLockDescription" = "Lås opp UGC med Touch ID, Face ID eller systempassord.";
 
 /* Settings item for clearing browsing history */
 "BrowsingHistory" = "Nettleserhistorikk";
@@ -263,13 +263,13 @@
 "callout.bottomBarCalloutDescription" = "Flytt adresselinjen, fanene, bokmerkene og øvrige verktøy til nederst i nettleseren.";
 
 /* Title for Bottom Bar Callout View */
-"callout.bottomBarCalloutTitle" = "Tilpass Express Browser-fanelinjen";
+"callout.bottomBarCalloutTitle" = "Tilpass UGC-fanelinjen";
 
 /* Description - Description used for main button in Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutButtonDescription" = "Vil du angi Express Browser som standardnettleser?";
+"callout.defaultBrowserCalloutButtonDescription" = "Vil du angi UGC som standardnettleser?";
 
 /* Subtitle - Description for Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutDescription" = "Med Express Browser som standard åpnes alle linker du trykker på, med Express Browsers innebygde standardinnstillinger.";
+"callout.defaultBrowserCalloutDescription" = "Med UGC som standard åpnes alle linker du trykker på, med UGCs innebygde standardinnstillinger.";
 
 /* Title for main button in Default Browser Full Screen Callout */
 "callout.defaultBrowserCalloutPrimaryButtonTitle" = "Angi som standard";
@@ -596,25 +596,25 @@
 "defaultBrowserCallout.introOpenSettingsButtonText" = "Åpne innstillinger";
 
 /* Primary text on default browser popup screen */
-"defaultBrowserCallout.introPrimaryText" = "Åpne alle lenkene med Express Browser for å beskytte personvernet ditt";
+"defaultBrowserCallout.introPrimaryText" = "Åpne alle lenkene med UGC for å beskytte personvernet ditt";
 
 /* Secondary text on default browser popup. */
 "defaultBrowserCallout.introSecondaryText" = "Shields blokkerer sporing og annonser, og lagrer data, slik at du sparer tid på alle nettstedene du besøker";
 
 /* Tertiary text on default browser popup screen */
-"defaultBrowserCallout.introTertiaryText" = "Åpne Innstillinger, trykk på Standard Nettleser-appen, og velg Express Browser.";
+"defaultBrowserCallout.introTertiaryText" = "Åpne Innstillinger, trykk på Standard Nettleser-appen, og velg UGC.";
 
 /* Notification body to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationBody" = "Sett Express Browser som standardnettleser";
+"defaultBrowserCallout.notificationBody" = "Sett UGC som standardnettleser";
 
 /* Notification title to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationTitle" = "Få Express Browser-beskyttelse på alle linker";
+"defaultBrowserCallout.notificationTitle" = "Få UGC-beskyttelse på alle linker";
 
 /* No comment provided by engineer. */
 "defaultBrowserCalloutCloseAccesabilityLabel" = "Lukk infomelding om standard nettleser";
 
 /* Name for default Brave theme. */
-"defaultThemeName" = "Express Browser standard";
+"defaultThemeName" = "UGC standard";
 
 /* No comment provided by engineer. */
 "Delete" = "Slett";
@@ -719,7 +719,7 @@
 "ErrorPageReloadButtonTitle" = "Last inn på nytt";
 
 /* Additional warning text when clicking the Advanced button on error pages. %@ is a placeholder, do not localize it. Do not localize <br />. */
-"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ bruker normalt kryptering for å beskytte informasjonen din. Da Express Browser prøvde å koble til %2$@ denne gangen, returnerte nettstedet uvanlig og ukorrekt legitimasjon. Dette kan skje dersom en angriper prøver å utgi seg for å være %3$@, eller en wifi-påloggingsskjerm har avbrutt tilkoblingen. Informasjonen din er fortsatt sikker, fordi Express Browser stanset tilkoblingen før noen data ble utvekslet. <br />Du kan ikke besøke %4$@ akkurat nå, fordi nettstedet bruker sertifikatpinning. Nettverksfeil og angrep er vanligvis av begrenset varighet, så denne siden kommer trolig til å virke igjen senere.";
+"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ bruker normalt kryptering for å beskytte informasjonen din. Da UGC prøvde å koble til %2$@ denne gangen, returnerte nettstedet uvanlig og ukorrekt legitimasjon. Dette kan skje dersom en angriper prøver å utgi seg for å være %3$@, eller en wifi-påloggingsskjerm har avbrutt tilkoblingen. Informasjonen din er fortsatt sikker, fordi UGC stanset tilkoblingen før noen data ble utvekslet. <br />Du kan ikke besøke %4$@ akkurat nå, fordi nettstedet bruker sertifikatpinning. Nettverksfeil og angrep er vanligvis av begrenset varighet, så denne siden kommer trolig til å virke igjen senere.";
 
 /* Additional warning text when clicking the Advanced button on error pages */
 "ErrorPagesAdvancedWarningDetails" = "Denne serveren kunne ikke bevise at domenet er %@ – sikkerhetssertifikatet kan ikke klareres av operativsystemet på enheten din. Dette kan skyldes en feilkonfigurering, eller at en ondsinnet tredjepart prøver å koble seg på tilkoblingen din.";
@@ -770,13 +770,13 @@
 "expressPrivateNTP.notSavedForms" = "informasjon du har lagt inn i skjemaer";
 
 /* Introduces a bulleted list of data that private mode doesn't save. The text between <em> and </em> is highlighted. */
-"expressPrivateNTP.notSavedHeader" = "Express Browser <em>lagrer ikke</em>";
+"expressPrivateNTP.notSavedHeader" = "UGC <em>lagrer ikke</em>";
 
 /* Bullet point: data that private mode doesn't save. 'Browsing history' is the history of visited websites. */
 "expressPrivateNTP.notSavedHistory" = "nettleserloggen din";
 
 /* Subtitle of the private new tab page, under its title. */
-"expressPrivateNTP.subtitle" = "Andre som bruker denne enheten, ser ikke aktiviteten din. Dermed kan du surfe mer privat. Dette endrer ikke hvordan data samles inn av nettsteder du besøker, eller tjenestene disse bruker, inkludert Express Browser. Nedlastinger og bokmerker lagres.";
+"expressPrivateNTP.subtitle" = "Andre som bruker denne enheten, ser ikke aktiviteten din. Dermed kan du surfe mer privat. Dette endrer ikke hvordan data samles inn av nettsteder du besøker, eller tjenestene disse bruker, inkludert UGC. Nedlastinger og bokmerker lagres.";
 
 /* Title of the private new tab page. Private mode hides your browsing from other people using the same device; it does not make you anonymous. */
 "expressPrivateNTP.title" = "Du browser nå privat";
@@ -1220,7 +1220,7 @@
 "OBSearchEngineDetail" = "Velg standard søkemotor";
 
 /* Title for search engine onboarding screen */
-"OBSearchEngineTitle" = "Velkommen til Express Browser";
+"OBSearchEngineTitle" = "Velkommen til UGC";
 
 /* Detail text for shields onboarding screen */
 "OBShieldsDetail" = "Blokker trackere som truer personvernet, slik at du kan surfe på nett uten å bli forfulgt";
@@ -1238,7 +1238,7 @@
 "onboarding.blockedAdsOnboardingBigTechInformationText" = "%1$@ og %2$lld andre annonser og sporere ble blokkert";
 
 /* The footnote indicating what Brave shields is blocking */
-"onboarding.blockedAdsOnboardingFootnoteText" = "Se alle de kjipe tingene Express Browser har blokkert, på hver side, med Shields.";
+"onboarding.blockedAdsOnboardingFootnoteText" = "Se alle de kjipe tingene UGC har blokkert, på hver side, med Shields.";
 
 /* The text describing user where they should press in order to open Shield panel */
 "onboarding.blockedAdsOnboardingInstructionsText" = "Trykk for å vise Shields";
@@ -1265,13 +1265,13 @@
 "onboarding.ntpOnboardingPopOverTrackerDescription" = "Når du blokkerer sporering og annonser bruker nettsidene mindre data og lastes inn mye raskere.";
 
 /* Description for the Omnibox (URL Bar) pop-over that describes faster load times. */
-"onboarding.omniboxOnboardingPopOverDescription" = "Se forskjellen med Express Browser:\nIngen annonser. Ingen sporere. Mye raskere sideinnlasting.";
+"onboarding.omniboxOnboardingPopOverDescription" = "Se forskjellen med UGC:\nIngen annonser. Ingen sporere. Mye raskere sideinnlasting.";
 
 /* Title for the Omnibox (URL Bar) pop-over that describes faster load times. */
 "onboarding.omniboxOnboardingPopOverTitle" = "Skriv inn navnet på et nettsted eller en nettadresse";
 
 /* Title for Welcome Screen in Onboarding */
-"onboarding.welcomeScreenTitle" = "Velkommen til Express Browser";
+"onboarding.welcomeScreenTitle" = "Velkommen til UGC";
 
 /* Continue button to navigate to next onboarding screen. */
 "OnboardingContinueButton" = "Fortsett";
@@ -1520,7 +1520,7 @@
 "PersistentPrivateBrowsing" = "Vedvarende privat surfing";
 
 /* Persistent private browsing alert message to existing users */
-"PersistentPrivateBrowsingAlertMessage" = "Lar Express Browser gjenopprette private faner – også hvis du lukker og åpner appen på nytt.";
+"PersistentPrivateBrowsingAlertMessage" = "Lar UGC gjenopprette private faner – også hvis du lukker og åpner appen på nytt.";
 
 /* Persistent private browsing alert title to existing users */
 "PersistentPrivateBrowsingAlertTitle" = "Gjenopprett private faner";
@@ -1982,7 +1982,7 @@
 "privacyHub.notificationCalloutButtonText" = "Slå på varsler";
 
 /* Message of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
-"privacyHub.notificationMessage" = "En oppsummering over hvordan Express Browser har beskyttet deg på nettet denne uken.";
+"privacyHub.notificationMessage" = "En oppsummering over hvordan UGC har beskyttet deg på nettet denne uken.";
 
 /* Title of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
 "privacyHub.notificationTitle" = "Ukentlig personvernrapport";
@@ -2072,10 +2072,10 @@
 "PrivateBrowsingOnlyWarning" = "Modusen Kun privat nettlesing vil lukke alle de gjeldende fanene og logge deg ut av alle nettstedene.";
 
 /* Private tab details */
-"PrivateTabBody" = "Private faner blir ikke lagret i Express Browser, men de gjør deg ikke anonym på nett. Sidene du besøker i private faner, vises ikke i historikken din, og informasjonskapslene deres forsvinner alltid når du lukker dem – det vil ikke være spor etter dem i Express Browser. Nedlastinger vil derimot lagres.\nMobilleverandøren din (eller eieren av Wi-Fi-nettverket eller VPN-en du er tilkoblet) kan se hvilke sider du besøker, og disse sidene vil ha din offentlige IP-adresse, selv i private faner.";
+"PrivateTabBody" = "Private faner blir ikke lagret i UGC, men de gjør deg ikke anonym på nett. Sidene du besøker i private faner, vises ikke i historikken din, og informasjonskapslene deres forsvinner alltid når du lukker dem – det vil ikke være spor etter dem i UGC. Nedlastinger vil derimot lagres.\nMobilleverandøren din (eller eieren av Wi-Fi-nettverket eller VPN-en du er tilkoblet) kan se hvilke sider du besøker, og disse sidene vil ha din offentlige IP-adresse, selv i private faner.";
 
 /* Private tab detail text */
-"PrivateTabDetails" = "Det å bruke private faner påvirker kun det Express Browser gjør på enheten din, det forandrer ikke andres adferd.\n\nNettsteder får alltid vite IP-adressen din når du besøker dem. Ut ifra dette kan de ofte gjette omtrent hvor du befinner deg, men vanligvis er ikke dette mer nøyaktig enn hvilken by du er i. Noen ganger kan imidlertid posisjonen de anslår, være mer spesifikk. Nettsteder får også vite alt du spesifikt oppgir til dem, som søkeord. Hvis du logger på et nettsted, vet nettstedet at du eier den gjeldende kontoen. Du blir likevel logget ut når du lukker de private fanene, for Express Browser kaster informasjonskapselen som holder deg pålogget.\n\nDen som kobler deg til internett (vanligvis internettleverandøren din) kan se all aktiviteten på nettverket ditt. Ofte er internettleverandøren mobilleverandøren din. Hvis du er koblet til et Wi-Fi-nettverk, er internettleverandøren eieren av nettverket, og hvis du bruker en VPN, er det den som drifter VPN-en. Internettleverandøren din kan se hvilke nettsteder du besøker, samtidig som du besøker dem. Hvis disse nettstedene bruker HTTPS, kan internettleverandøren gjøre mer enn en kvalifisert gjetning angående hva du foretar deg på slike nettsteder. Hvis et nettsted kun bruker HTTP, kan imidlertid internettleverandøren din se alt: søkeordene dine, hvilke sider du leser, og hvilke lenker du følger.\n\nHvis arbeidsgiveren din administrerer enheten din, kan arbeidsgiveren også se hva du gjør med den. Det å bruke private faner vil sannsynligvis ikke hindre at de finner ut hvilke nettsteder du har besøkt. Andre som har tilgang til enheten din, kan også ha installert programvare som overvåker aktiviteten din, og private faner beskytter deg heller ikke mot dette.";
+"PrivateTabDetails" = "Det å bruke private faner påvirker kun det UGC gjør på enheten din, det forandrer ikke andres adferd.\n\nNettsteder får alltid vite IP-adressen din når du besøker dem. Ut ifra dette kan de ofte gjette omtrent hvor du befinner deg, men vanligvis er ikke dette mer nøyaktig enn hvilken by du er i. Noen ganger kan imidlertid posisjonen de anslår, være mer spesifikk. Nettsteder får også vite alt du spesifikt oppgir til dem, som søkeord. Hvis du logger på et nettsted, vet nettstedet at du eier den gjeldende kontoen. Du blir likevel logget ut når du lukker de private fanene, for UGC kaster informasjonskapselen som holder deg pålogget.\n\nDen som kobler deg til internett (vanligvis internettleverandøren din) kan se all aktiviteten på nettverket ditt. Ofte er internettleverandøren mobilleverandøren din. Hvis du er koblet til et Wi-Fi-nettverk, er internettleverandøren eieren av nettverket, og hvis du bruker en VPN, er det den som drifter VPN-en. Internettleverandøren din kan se hvilke nettsteder du besøker, samtidig som du besøker dem. Hvis disse nettstedene bruker HTTPS, kan internettleverandøren gjøre mer enn en kvalifisert gjetning angående hva du foretar deg på slike nettsteder. Hvis et nettsted kun bruker HTTP, kan imidlertid internettleverandøren din se alt: søkeordene dine, hvilke sider du leser, og hvilke lenker du følger.\n\nHvis arbeidsgiveren din administrerer enheten din, kan arbeidsgiveren også se hva du gjør med den. Det å bruke private faner vil sannsynligvis ikke hindre at de finner ut hvilke nettsteder du har besøkt. Andre som har tilgang til enheten din, kan også ha installert programvare som overvåker aktiviteten din, og private faner beskytter deg heller ikke mot dette.";
 
 /* Private tab information link */
 "PrivateTabLink" = "Lær om private faner.";
@@ -2087,7 +2087,7 @@
 "QuickSearchEngines" = "Søkemotorer for raske søk";
 
 /* Open the App Store to rate Brave. */
-"RateBrave" = "Vurder Express Browser";
+"RateBrave" = "Vurder UGC";
 
 /* Accessibility label for button increasing font size in display settings of reader mode */
 "ReaderModeBiggerFontButtonAccessibilityLabel" = "Øk tekststørrelse";
@@ -2276,10 +2276,10 @@
 "RestoreTabNegativeButtonTitle" = "Nei";
 
 /* Restore Tabs Prompt Description */
-"RestoreTabOnCrashAlertMessage" = "Express Browser krasjet, eller ble ikke avsluttet på riktig måte.\nVil du gjenopprette faner?";
+"RestoreTabOnCrashAlertMessage" = "UGC krasjet, eller ble ikke avsluttet på riktig måte.\nVil du gjenopprette faner?";
 
 /* Restore Tabs Prompt Title */
-"RestoreTabOnCrashAlertTitle" = "Express Browser ble uventet avsluttet.";
+"RestoreTabOnCrashAlertTitle" = "UGC ble uventet avsluttet.";
 
 /* Body for Brave Talk rewards opt-in screen */
 "rewards.braveTalkRewardsOptInBody" = "Med Brave Rewards kan du se annonser fra Brave Ads-nettverket som respekterer personvernet ditt. Ingen sporere. Ingen forsinkelser. Og dataene dine forblir helt trygge.";
@@ -2606,7 +2606,7 @@
 "searchSuggestionsSubtitle" = "Vil du aktivere søkeforslag?";
 
 /* Title of an action that allows user to perform a one-click web search for selected text */
-"SearchWithBrave" = "Søk med Express Browser";
+"SearchWithBrave" = "Søk med UGC";
 
 /* Settings security section title */
 "Security" = "Sikkerhet";
@@ -2615,16 +2615,16 @@
 "sendButtonTitle" = "Send";
 
 /* Message displayed in the crash dialog above the buttons used to select when sending reports */
-"SendCrashReportAlertMessage" = "Sende en krasjrapport, slik at Express Browser kan fikse problemet?";
+"SendCrashReportAlertMessage" = "Sende en krasjrapport, slik at UGC kan fikse problemet?";
 
 /* Title for prompt displayed to user after the app crashes */
-"SendCrashReportAlertTitle" = "Oi! Express Browser krasjet";
+"SendCrashReportAlertTitle" = "Oi! UGC krasjet";
 
 /* Used as a button label for crash dialog prompt */
 "SendReportButtonTitle" = "Send rapport";
 
 /* No comment provided by engineer. */
-"setDefaultBrowserCalloutTitle" = "Express Browser kan nå angis som standard nettleser i iOS. Trykk her for å åpne innstillingene.";
+"setDefaultBrowserCalloutTitle" = "UGC kan nå angis som standard nettleser i iOS. Trykk her for å åpne innstillingene.";
 
 /* Settings item to set the Brave as a default browser on the iOS device. */
 "setDefaultBrowserSettingsCell" = "Angi som standard nettleser";
@@ -2648,7 +2648,7 @@
 "settings.autocloseTabsSetting" = "Lukk faner";
 
 /* Description of autoclose tabs feature. */
-"settings.autocloseTabsSettingFooter" = "La Express Browser automatisk lukke faner som ikke har blitt vist i det siste.";
+"settings.autocloseTabsSettingFooter" = "La UGC automatisk lukke faner som ikke har blitt vist i det siste.";
 
 /* Label for the navigation link to quality settings view */
 "settings.highestQualityPlayback" = "Avspilling med høyeste kvalitet";
@@ -2663,7 +2663,7 @@
 "settings.media.rootSetting" = "Media";
 
 /* A toggle label which lets the user always open YouTube urls in Brave */
-"settings.openYouTubeInBrave" = "Åpne YouTube-lenker i Express Browser";
+"settings.openYouTubeInBrave" = "Åpne YouTube-lenker i UGC";
 
 /* No comment provided by engineer. */
 "settings.privacy.screenTimeSetting" = "Aktiver skjermtid";
@@ -2759,7 +2759,7 @@
 "ShieldsDefaultsFooter" = "Dette er standard Shields-innstillinger for nye nettsteder. Å endre disse påvirker ikke de eksisterende innstillingene per nettsted.";
 
 /* No comment provided by engineer. */
-"ShieldsDownDisclaimer" = "Du surfer på dette nettstedet uten Express Browsers personvernsbeskyttelse. Fungerer det ikke med Skjold oppe?";
+"ShieldsDownDisclaimer" = "Du surfer på dette nettstedet uten UGCs personvernsbeskyttelse. Fungerer det ikke med Skjold oppe?";
 
 /* shields overview message */
 "ShieldsOverview" = "Med Site Shield kan du kontrollere når annonser og sporingsprogrammer blokkeres på hver side du besøker. Hvis du vil se annonser på en bestemt side, kan du aktivere dem her.";
@@ -2786,7 +2786,7 @@
 "shortcuts.activityTypeClearHistorySuggestedPhrase" = "Slett nettleserhistorikk";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeClearHistoryTitle" = "Slett Express Browser-nettleserhistorikk";
+"shortcuts.activityTypeClearHistoryTitle" = "Slett UGC-nettleserhistorikk";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeEnableVPNDescription" = "Åpne nettleseren i en ny fane og aktiver VPN";
@@ -2795,7 +2795,7 @@
 "shortcuts.activityTypeEnableVPNSuggestedPhrase" = "Aktiver VPN";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeEnableVPNTitle" = "Åpne Express Browser og aktiver VPN";
+"shortcuts.activityTypeEnableVPNTitle" = "Åpne UGC og aktiver VPN";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeNewPrivateTabSuggestedPhrase" = "Åpne en ny privat fane";
@@ -2816,7 +2816,7 @@
 "shortcuts.activityTypeOpenBookmarksSuggestedPhrase" = "Åpne bokmerker";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenBookmarksTitle" = "Åpne bokmerker i Express Browser";
+"shortcuts.activityTypeOpenBookmarksTitle" = "Åpne bokmerker i UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenBraveNewsTitle" = "Åpne Brave News";
@@ -2831,7 +2831,7 @@
 "shortcuts.activityTypeOpenHistoryListSuggestedPhrase" = "Åpne nettleserhistorikk";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenHistoryListTitle" = "Åpne historikk for Express Browser";
+"shortcuts.activityTypeOpenHistoryListTitle" = "Åpne historikk for UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenPlaylistDescription" = "Begynn å spille av videoene i spillelisten";
@@ -2852,7 +2852,7 @@
 "shortcuts.activityTypeOpenSyncedTabsTitle" = "Åpne faner fra andre enheter";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeTabDescription" = "Begynn å søke på nettet på trygt vis med Express Browser";
+"shortcuts.activityTypeTabDescription" = "Begynn å søke på nettet på trygt vis med UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.customIntentOpenBookmarkSuggestedPhrase" = "Åpne det bokmerkede nettstedet";
@@ -2864,7 +2864,7 @@
 "shortcuts.customIntentOpenWebsiteSuggestedPhrase" = "Åpne nettside";
 
 /* Description for opening Brave Settings for altering Siri shortcut. */
-"shortcuts.shortcutOpenApplicationSettingsDescription" = "Dette åpner innstillingene for Express Browser. Hvis du vil endre innstillingene for Siri, velger du «Siri og søk» i menyen.";
+"shortcuts.shortcutOpenApplicationSettingsDescription" = "Dette åpner innstillingene for UGC. Hvis du vil endre innstillingene for Siri, velger du «Siri og søk» i menyen.";
 
 /* Button title that open application settings */
 "shortcuts.shortcutOpenApplicationSettingsTitle" = "Åpne innstillinger";
@@ -2960,10 +2960,10 @@
 "SiteShieldSettings" = "Skjold";
 
 /* Title used when in warning pop-over when domain specific data save appears */
-"socialSharing.domainSpecificDataSavedTitle" = "Hver dag lagrer jeg data ved å surfe på nettet med Express Browser.";
+"socialSharing.domainSpecificDataSavedTitle" = "Hver dag lagrer jeg data ved å surfe på nettet med UGC.";
 
 /* Text used for social sharing together with Brave Shield values */
-"socialSharing.shareDescriptionTitle" = "Hver dag lagrer jeg data ved å surfe på nettet med Express Browser.";
+"socialSharing.shareDescriptionTitle" = "Hver dag lagrer jeg data ved å surfe på nettet med UGC.";
 
 /* Open search section of settings */
 "StandardTabSearch" = "Standard fane";
@@ -3389,7 +3389,7 @@
 "themeQRCodeShareButton" = "Del ...";
 
 /* Title for QR popup encouraging users to share the code with their friends. */
-"themeQRCodeShareTitle" = "Del Express Browser med vennene dine!";
+"themeQRCodeShareTitle" = "Del UGC med vennene dine!";
 
 /* Selection to automatically color/style the user interface. */
 "ThemesAutomaticOption" = "Automatisk";
@@ -3542,19 +3542,19 @@
 "today.promoted" = "Reklamert";
 
 /* Title for long press action sheet list which has item for rate / hide */
-"today.rateBraveCardActionSheetTitle" = "Vurder Express Browser i App Store";
+"today.rateBraveCardActionSheetTitle" = "Vurder UGC i App Store";
 
 /* Title for long press action that will hide Brave Rate Card */
 "today.rateBraveCardHideActionTitle" = "Skjul";
 
 /* Button title / Title for long press action that will perform an action which open AppStore Rate screen */
-"today.rateBraveCardRateActionTitle" = "Vurder Express Browser";
+"today.rateBraveCardRateActionTitle" = "Vurder UGC";
 
 /* Subtitle shown on the Rate Brave Card */
 "today.rateBraveCardSubtitle" = "Fortell oss hva du synes!";
 
 /* Title shown on the Rate Brave Card */
-"today.rateBraveCardTitle" = "Liker du Express Browser?";
+"today.rateBraveCardTitle" = "Liker du UGC?";
 
 /* No comment provided by engineer. */
 "today.refresh" = "Oppdater";
@@ -3635,13 +3635,13 @@
 "ViewOn" = "Vis på %@";
 
 /* Explanation for warning alert why the microphone access required. */
-"voice.search.microphone.description.required" = "Gi mikrofontilgang i iOS-systeminnstillingene for Express Browser for å bruke anonyme talesøk.";
+"voice.search.microphone.description.required" = "Gi mikrofontilgang i iOS-systeminnstillingene for UGC for å bruke anonyme talesøk.";
 
 /* Title for warning alert microphone access is required. */
 "voice.search.microphone.title.required" = "Mikrofontilgang kreves";
 
 /* Disclaimer for screen to search using voice. */
-"voice.search.screen.disclaimer" = "Express Browser verken lagrer eller deler talesøkene dine.";
+"voice.search.screen.disclaimer" = "UGC verken lagrer eller deler talesøkene dine.";
 
 /* The date your wallet was created */
 "WalletCreationDate" = "Opprettelsesdato for lommebok";

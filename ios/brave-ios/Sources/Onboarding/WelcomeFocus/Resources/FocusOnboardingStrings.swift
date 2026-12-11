@@ -79,7 +79,7 @@ extension Strings {
       "focusOnboarding.defaultBrowserScreenDescription",
       tableName: "FocusOnboarding",
       bundle: .module,
-      value: "Set Express Browser as your default browser today.",
+      value: "Set UGC as your default browser today.",
       comment: "The subtitle of the screen that requests user to set Brave as default"
     )
 
@@ -111,7 +111,7 @@ extension Strings {
       "focusOnboarding.urlBarIndicatorTitle",
       tableName: "FocusOnboarding",
       bundle: .module,
-      value: "See the Express Browser difference",
+      value: "See the UGC difference",
       comment: "The title of the popup which points to URL Bar after onboarding"
     )
 

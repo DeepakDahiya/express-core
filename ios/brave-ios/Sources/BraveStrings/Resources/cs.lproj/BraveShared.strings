@@ -11,7 +11,7 @@
 "AccessPhotoDeniedAlertMessage" = "To vám umožní uložit obrázek do vašeho fotoaparátu.";
 
 /* See http://mzl.la/1G7uHo7 */
-"AccessPhotoDeniedAlertTitle" = "Express Browser by chtěl získat přístup k vašim fotografiím";
+"AccessPhotoDeniedAlertTitle" = "UGC by chtěl získat přístup k vašim fotografiím";
 
 /* Label to display in the Discoverability overlay for keyboard shortcuts */
 "addBookmarkTitle" = "Přidat záložku";
@@ -44,7 +44,7 @@
 "AlwaysShow" = "Zapnuto";
 
 /* Touch ID or PIN entry prompt subtitle when accessing Brave with the Browser Lock feature enabled */
-"AuthenticationLoginsTouchReason" = "Tímto se ověří váš přístup k Express Browser";
+"AuthenticationLoginsTouchReason" = "Tímto se ověří váš přístup k UGC";
 
 /* Label for Cancel button */
 "AuthPromptAlertCancelButtonTitle" = "Zrušit ";
@@ -233,7 +233,7 @@
 "BraveTranslate.settingsScreenTitle" = "Překladač";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
-"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Když je tato funkce povolena, Express Browser automaticky zjistí aktuální jazyk stránky a v panelu adresy URL zobrazí tlačítko pro překlad.";
+"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Když je tato funkce povolena, UGC automaticky zjistí aktuální jazyk stránky a v panelu adresy URL zobrazí tlačítko pro překlad.";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
 "BraveTranslate.settingsTranslateEnabledOptionTitle" = "Překladač zapnut";
@@ -248,7 +248,7 @@
 "BrowserLock" = "Zámek prohlížeče";
 
 /* Description for setting to enable the browser lock privacy feature */
-"BrowserLockDescription" = "Odemkněte Express Browser pomocí Touch ID, Face ID nebo systémového přístupového hesla.";
+"BrowserLockDescription" = "Odemkněte UGC pomocí Touch ID, Face ID nebo systémového přístupového hesla.";
 
 /* Settings item for clearing browsing history */
 "BrowsingHistory" = "Historie procházení";
@@ -263,13 +263,13 @@
 "callout.bottomBarCalloutDescription" = "Přesunout lištu s adresou, karty, záložky a další nástroje na spodní část prohlížeče.";
 
 /* Title for Bottom Bar Callout View */
-"callout.bottomBarCalloutTitle" = "Přizpůsobit lištu karet Express Browser";
+"callout.bottomBarCalloutTitle" = "Přizpůsobit lištu karet UGC";
 
 /* Description - Description used for main button in Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutButtonDescription" = "Nastavit Express Browser jako výchozí prohlížeč?";
+"callout.defaultBrowserCalloutButtonDescription" = "Nastavit UGC jako výchozí prohlížeč?";
 
 /* Subtitle - Description for Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutDescription" = "Pokud je Express Browser nastaven jako váš výchozí prohlížeč, každý odkaz, na který kliknete, se otevře s ochranou soukromí Express Browser.";
+"callout.defaultBrowserCalloutDescription" = "Pokud je UGC nastaven jako váš výchozí prohlížeč, každý odkaz, na který kliknete, se otevře s ochranou soukromí UGC.";
 
 /* Title for main button in Default Browser Full Screen Callout */
 "callout.defaultBrowserCalloutPrimaryButtonTitle" = "Nastavit výchozí";
@@ -596,25 +596,25 @@
 "defaultBrowserCallout.introOpenSettingsButtonText" = "Otevřít nastavení";
 
 /* Primary text on default browser popup screen */
-"defaultBrowserCallout.introPrimaryText" = "Otvírejte všechny odkazy pomocí Express Browser a chraňte tak svoje soukromí";
+"defaultBrowserCallout.introPrimaryText" = "Otvírejte všechny odkazy pomocí UGC a chraňte tak svoje soukromí";
 
 /* Secondary text on default browser popup. */
 "defaultBrowserCallout.introSecondaryText" = "Štíty blokují trackery a reklamy, ukládají data a šetří vám čas na každé vámi navštívené stránce";
 
 /* Tertiary text on default browser popup screen */
-"defaultBrowserCallout.introTertiaryText" = "Otevřete Nastavení, klepněte na Výchozí aplikace prohlížeče a vyberte Express Browser.";
+"defaultBrowserCallout.introTertiaryText" = "Otevřete Nastavení, klepněte na Výchozí aplikace prohlížeče a vyberte UGC.";
 
 /* Notification body to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationBody" = "Nastavte si Express Browser jako výchozí prohlížeč";
+"defaultBrowserCallout.notificationBody" = "Nastavte si UGC jako výchozí prohlížeč";
 
 /* Notification title to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationTitle" = "Získejte ochranu Express Browser na každém odkazu";
+"defaultBrowserCallout.notificationTitle" = "Získejte ochranu UGC na každém odkazu";
 
 /* No comment provided by engineer. */
 "defaultBrowserCalloutCloseAccesabilityLabel" = "Zavřít výchozí popisek prohlížeče";
 
 /* Name for default Brave theme. */
-"defaultThemeName" = "Výchozí nastavení Express Browser";
+"defaultThemeName" = "Výchozí nastavení UGC";
 
 /* No comment provided by engineer. */
 "Delete" = "Smazat";
@@ -719,7 +719,7 @@
 "ErrorPageReloadButtonTitle" = "Načíst znovu";
 
 /* Additional warning text when clicking the Advanced button on error pages. %@ is a placeholder, do not localize it. Do not localize <br />. */
-"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ obvykle používá šifrování k ochraně vašich informací. Když se Express Browser tentokrát pokusil připojit k %2$@, web poslal zpět neobvyklé a nesprávné přihlašovací údaje. K tomu může dojít, když se útočník snaží předstírat, že je %3$@, nebo když přihlašovací obrazovka pro Wi-Fi přerušila připojení. Vaše informace jsou stále zabezpečené, protože Express Browser ukončil připojení před výměnou jakýchkoli dat. <br />Právě teď nemůžete navštívit %4$@, protože webová stránka používá připnutí certifikátů. Síťové chyby a útoky jsou obvykle dočasné, takže tato stránka bude pravděpodobně fungovat později.";
+"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ obvykle používá šifrování k ochraně vašich informací. Když se UGC tentokrát pokusil připojit k %2$@, web poslal zpět neobvyklé a nesprávné přihlašovací údaje. K tomu může dojít, když se útočník snaží předstírat, že je %3$@, nebo když přihlašovací obrazovka pro Wi-Fi přerušila připojení. Vaše informace jsou stále zabezpečené, protože UGC ukončil připojení před výměnou jakýchkoli dat. <br />Právě teď nemůžete navštívit %4$@, protože webová stránka používá připnutí certifikátů. Síťové chyby a útoky jsou obvykle dočasné, takže tato stránka bude pravděpodobně fungovat později.";
 
 /* Additional warning text when clicking the Advanced button on error pages */
 "ErrorPagesAdvancedWarningDetails" = "Tento server nemohl prokázat, že je %@. Jeho bezpečnostní certifikát není důvěryhodným operačním systémem vašeho zařízení. Může to být způsobeno nesprávnou konfigurací nebo útočníkem, který se pokouší podchytit vaše připojení.";
@@ -770,7 +770,7 @@
 "expressPrivateNTP.notSavedForms" = "údaje zadané do formulářů.";
 
 /* Introduces a bulleted list of data that private mode doesn't save. The text between <em> and </em> is highlighted. */
-"expressPrivateNTP.notSavedHeader" = "Express Browser <em>nebude ukládat</em>:";
+"expressPrivateNTP.notSavedHeader" = "UGC <em>nebude ukládat</em>:";
 
 /* Bullet point: data that private mode doesn't save. 'Browsing history' is the history of visited websites. */
 "expressPrivateNTP.notSavedHistory" = "vaši historii prohlížení,";
@@ -1217,7 +1217,7 @@
 "OBSearchEngineDetail" = "Vyberte výchozí vyhledávač";
 
 /* Title for search engine onboarding screen */
-"OBSearchEngineTitle" = "Vítejte v prohlížeči Express Browser";
+"OBSearchEngineTitle" = "Vítejte v prohlížeči UGC";
 
 /* Detail text for shields onboarding screen */
 "OBShieldsDetail" = "Blokujte trackery narušující soukromí, abyste mohli prohlížet stránky, aniž byste byli sledováni po webu";
@@ -1235,7 +1235,7 @@
 "onboarding.blockedAdsOnboardingBigTechInformationText" = "%1$@ a dalších %2$lld lld reklam a trackerů bylo zablokováno";
 
 /* The footnote indicating what Brave shields is blocking */
-"onboarding.blockedAdsOnboardingFootnoteText" = "Podívejte se na nekalosti, které prohlížeč Express Browser s pomocí štítů zablokoval na všech navštívených stránkách.";
+"onboarding.blockedAdsOnboardingFootnoteText" = "Podívejte se na nekalosti, které prohlížeč UGC s pomocí štítů zablokoval na všech navštívených stránkách.";
 
 /* The text describing user where they should press in order to open Shield panel */
 "onboarding.blockedAdsOnboardingInstructionsText" = "Klepnutím zobrazíte štíty";
@@ -1262,13 +1262,13 @@
 "onboarding.ntpOnboardingPopOverTrackerDescription" = "Blokováním trackerů a reklam využívají webové stránky méně dat a načítají se mnohem rychleji.";
 
 /* Description for the Omnibox (URL Bar) pop-over that describes faster load times. */
-"onboarding.omniboxOnboardingPopOverDescription" = "Podívejte se na rozdíl Express Browser:\nŽádné reklamy. Žádné trackery. Mnohem rychlejší načítání stránky.";
+"onboarding.omniboxOnboardingPopOverDescription" = "Podívejte se na rozdíl UGC:\nŽádné reklamy. Žádné trackery. Mnohem rychlejší načítání stránky.";
 
 /* Title for the Omnibox (URL Bar) pop-over that describes faster load times. */
 "onboarding.omniboxOnboardingPopOverTitle" = "Napište název nebo adresu URL webové stránky.";
 
 /* Title for Welcome Screen in Onboarding */
-"onboarding.welcomeScreenTitle" = "Vítá vás Express Browser";
+"onboarding.welcomeScreenTitle" = "Vítá vás UGC";
 
 /* Continue button to navigate to next onboarding screen. */
 "OnboardingContinueButton" = "Pokračovat";
@@ -1517,7 +1517,7 @@
 "PersistentPrivateBrowsing" = "Trvalé soukromé prohlížení stránek";
 
 /* Persistent private browsing alert message to existing users */
-"PersistentPrivateBrowsingAlertMessage" = "Umožňuje Express Browser obnovit karty soukromého prohlížení, i když aplikaci zavřete nebo znovu otevřete";
+"PersistentPrivateBrowsingAlertMessage" = "Umožňuje UGC obnovit karty soukromého prohlížení, i když aplikaci zavřete nebo znovu otevřete";
 
 /* Persistent private browsing alert title to existing users */
 "PersistentPrivateBrowsingAlertTitle" = "Obnovit soukromé karty";
@@ -1979,7 +1979,7 @@
 "privacyHub.notificationCalloutButtonText" = "Zapnout oznámení";
 
 /* Message of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
-"privacyHub.notificationMessage" = "Rekapitulace toho, jak vás tento týden Express Browser chránil online.";
+"privacyHub.notificationMessage" = "Rekapitulace toho, jak vás tento týden UGC chránil online.";
 
 /* Title of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
 "privacyHub.notificationTitle" = "Týdenní zpráva o soukromí";
@@ -2069,10 +2069,10 @@
 "PrivateBrowsingOnlyWarning" = "Režim pouze anonymního prohlížení zavře všechny vaše aktuální karty a odhlásí vás ze všech stránek.";
 
 /* Private tab details */
-"PrivateTabBody" = "Soukromé karty se v Express Browser neukládají, ale nejste s nimi online anonymní. Stránky, které navštívíte v soukromé kartě, se nezobrazí ve vaší historii a jejich soubory cookie vždy zmizí, když je zavřete — žádná jejich stopa v Express Browser nezůstane. Stažené soubory se však uloží.\nVáš mobilní operátor (nebo vlastník sítě Wi-Fi nebo VPN, ke které jste připojeni) vidí, které stránky navštěvujete, a tyto stránky zjistí vaši veřejnou IP adresu, a to i na soukromých kartách.";
+"PrivateTabBody" = "Soukromé karty se v UGC neukládají, ale nejste s nimi online anonymní. Stránky, které navštívíte v soukromé kartě, se nezobrazí ve vaší historii a jejich soubory cookie vždy zmizí, když je zavřete — žádná jejich stopa v UGC nezůstane. Stažené soubory se však uloží.\nVáš mobilní operátor (nebo vlastník sítě Wi-Fi nebo VPN, ke které jste připojeni) vidí, které stránky navštěvujete, a tyto stránky zjistí vaši veřejnou IP adresu, a to i na soukromých kartách.";
 
 /* Private tab detail text */
-"PrivateTabDetails" = "Používání soukromých karet mění pouze to, co Express Browser dělá na vašem zařízení, nemění chování kohokoli jiného.\n\nStránky vždy zjistí vaši IP adresu, když je navštívíte. Z toho často mohou zhruba odhadnout, kde jste — typicky vaše město. Někdy může být tento odhad polohy mnohem konkrétnější. Stránky také ví všechno, co jim konkrétně řeknete, jako vyhledávané pojmy. Pokud se přihlásíte na stránku, budou vědět, že jste vlastníky tohoto účtu. Když soukromé karty zavřete, budete stále odhlášeni, protože Express Browser zahodí cookie, které vás udržuje přihlášené. \n\nKdokoli vás připojí k internetu (váš poskytovatel internetových služeb), vidí veškerou vaši aktivitu na síti. Často je to váš mobilní operátor. Pokud jste připojeni k síti Wi-Fi, je to vlastník této sítě, a pokud používáte VPN, pak je to kdokoli, kdo tu VPN provozuje. Váš poskytovatel internetových služeb vidí, které stránky navštěvujete, když je navštěvujete. Pokud tyto stránky používají HTTPS, nemůže provést o moc víc než kvalifikovaný odhad toho, co na těchto stránkách děláte. Ale pokud stránka používá pouze HTTP, váš poskytovatel internetových služeb vidí vše: vaše vyhledávané pojmy, jaké stránky čtete a na jaké odkazy klikáte.\n\nPokud zaměstnavatel spravuje vaše zařízení, může také sledovat, co s ním děláte. Používání soukromých karet mu pravděpodobně nezabrání v tom, aby viděl, jaké stránky jste navštívili. Někdo jiný s přístupem k vašemu zařízení mohl také instalovat software, který monitoruje vaši aktivitu, a ani soukromé karty vás před tím neochrání.";
+"PrivateTabDetails" = "Používání soukromých karet mění pouze to, co UGC dělá na vašem zařízení, nemění chování kohokoli jiného.\n\nStránky vždy zjistí vaši IP adresu, když je navštívíte. Z toho často mohou zhruba odhadnout, kde jste — typicky vaše město. Někdy může být tento odhad polohy mnohem konkrétnější. Stránky také ví všechno, co jim konkrétně řeknete, jako vyhledávané pojmy. Pokud se přihlásíte na stránku, budou vědět, že jste vlastníky tohoto účtu. Když soukromé karty zavřete, budete stále odhlášeni, protože UGC zahodí cookie, které vás udržuje přihlášené. \n\nKdokoli vás připojí k internetu (váš poskytovatel internetových služeb), vidí veškerou vaši aktivitu na síti. Často je to váš mobilní operátor. Pokud jste připojeni k síti Wi-Fi, je to vlastník této sítě, a pokud používáte VPN, pak je to kdokoli, kdo tu VPN provozuje. Váš poskytovatel internetových služeb vidí, které stránky navštěvujete, když je navštěvujete. Pokud tyto stránky používají HTTPS, nemůže provést o moc víc než kvalifikovaný odhad toho, co na těchto stránkách děláte. Ale pokud stránka používá pouze HTTP, váš poskytovatel internetových služeb vidí vše: vaše vyhledávané pojmy, jaké stránky čtete a na jaké odkazy klikáte.\n\nPokud zaměstnavatel spravuje vaše zařízení, může také sledovat, co s ním děláte. Používání soukromých karet mu pravděpodobně nezabrání v tom, aby viděl, jaké stránky jste navštívili. Někdo jiný s přístupem k vašemu zařízení mohl také instalovat software, který monitoruje vaši aktivitu, a ani soukromé karty vás před tím neochrání.";
 
 /* Private tab information link */
 "PrivateTabLink" = "Více informací o soukromých kartách.";
@@ -2084,7 +2084,7 @@
 "QuickSearchEngines" = "Rychlé vyhledávače";
 
 /* Open the App Store to rate Brave. */
-"RateBrave" = "Ohodnotit Express Browser";
+"RateBrave" = "Ohodnotit UGC";
 
 /* Accessibility label for button increasing font size in display settings of reader mode */
 "ReaderModeBiggerFontButtonAccessibilityLabel" = "Zvětšit velikost textu";
@@ -2273,10 +2273,10 @@
 "RestoreTabNegativeButtonTitle" = "Ne";
 
 /* Restore Tabs Prompt Description */
-"RestoreTabOnCrashAlertMessage" = "Express Browser bohužel přestal fungovat nebo se nezavřel správně.\nPřejete si obnovit vaše karty?";
+"RestoreTabOnCrashAlertMessage" = "UGC bohužel přestal fungovat nebo se nezavřel správně.\nPřejete si obnovit vaše karty?";
 
 /* Restore Tabs Prompt Title */
-"RestoreTabOnCrashAlertTitle" = "Express Browser se nečekaně zavřel.";
+"RestoreTabOnCrashAlertTitle" = "UGC se nečekaně zavřel.";
 
 /* Body for Brave Talk rewards opt-in screen */
 "rewards.braveTalkRewardsOptInBody" = "S odměnami Brave si můžete zobrazit reklamy chránící soukromí ze sítě Reklamy Brave. Žádné trackery. Žádné zpomalení. A vaše data zůstávají naprosto v bezpečí.";
@@ -2603,7 +2603,7 @@
 "searchSuggestionsSubtitle" = "Chcete povolit funkci Návrh vyhledávače?";
 
 /* Title of an action that allows user to perform a one-click web search for selected text */
-"SearchWithBrave" = "Hledat vyhledávací službou Express Browser";
+"SearchWithBrave" = "Hledat vyhledávací službou UGC";
 
 /* Settings security section title */
 "Security" = "Zabezpečení";
@@ -2612,16 +2612,16 @@
 "sendButtonTitle" = "Odeslat";
 
 /* Message displayed in the crash dialog above the buttons used to select when sending reports */
-"SendCrashReportAlertMessage" = "Odeslat zprávu o selhání, aby Express Browser mohl problém vyřešit?";
+"SendCrashReportAlertMessage" = "Odeslat zprávu o selhání, aby UGC mohl problém vyřešit?";
 
 /* Title for prompt displayed to user after the app crashes */
-"SendCrashReportAlertTitle" = "Jejda! Express Browser přestal fungovat";
+"SendCrashReportAlertTitle" = "Jejda! UGC přestal fungovat";
 
 /* Used as a button label for crash dialog prompt */
 "SendReportButtonTitle" = "Odeslat zprávu";
 
 /* No comment provided by engineer. */
-"setDefaultBrowserCalloutTitle" = "Express Browser lze nyní nastavit jako váš výchozí prohlížeč v iOS. Klepnutím sem otevřete nastavení.";
+"setDefaultBrowserCalloutTitle" = "UGC lze nyní nastavit jako váš výchozí prohlížeč v iOS. Klepnutím sem otevřete nastavení.";
 
 /* Settings item to set the Brave as a default browser on the iOS device. */
 "setDefaultBrowserSettingsCell" = "Nastavit jako výchozí prohlížeč";
@@ -2645,7 +2645,7 @@
 "settings.autocloseTabsSetting" = "Zavřít karty";
 
 /* Description of autoclose tabs feature. */
-"settings.autocloseTabsSettingFooter" = "Povolit Express Browser automaticky zavírat karty, které nebyly v poslední době zobrazeny.";
+"settings.autocloseTabsSettingFooter" = "Povolit UGC automaticky zavírat karty, které nebyly v poslední době zobrazeny.";
 
 /* Label for the navigation link to quality settings view */
 "settings.highestQualityPlayback" = "Přehrávání nejvyšší kvality";
@@ -2660,7 +2660,7 @@
 "settings.media.rootSetting" = "Média";
 
 /* A toggle label which lets the user always open YouTube urls in Brave */
-"settings.openYouTubeInBrave" = "Otevírat odkazy na YouTube v prohlížeči Express Browser";
+"settings.openYouTubeInBrave" = "Otevírat odkazy na YouTube v prohlížeči UGC";
 
 /* No comment provided by engineer. */
 "settings.privacy.screenTimeSetting" = "Povolit čas na obrazovce";
@@ -2756,7 +2756,7 @@
 "ShieldsDefaultsFooter" = "Toto jsou výchozí nastavení štítů pro nové stránky. Jejich změna neovlivní vaše stávající nastavení pro jednotlivé stránky.";
 
 /* No comment provided by engineer. */
-"ShieldsDownDisclaimer" = "Tuto stránku prohlížíte bez ochrany soukromí od Express Browser. Se zapnutými Štíty nefunguje?";
+"ShieldsDownDisclaimer" = "Tuto stránku prohlížíte bez ochrany soukromí od UGC. Se zapnutými Štíty nefunguje?";
 
 /* shields overview message */
 "ShieldsOverview" = "Štíty stránky vám umožňují kontrolovat, kdy jsou reklamy a trackery blokovány pro každou stránku, kterou navštívíte. Pokud chcete vidět reklamy na konkrétní stránce, můžete je povolit zde.";
@@ -2783,7 +2783,7 @@
 "shortcuts.activityTypeClearHistorySuggestedPhrase" = "Vymazat historii prohlížeče";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeClearHistoryTitle" = "Vymazat historii prohlížení stránek Express Browser";
+"shortcuts.activityTypeClearHistoryTitle" = "Vymazat historii prohlížení stránek UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeEnableVPNDescription" = "Otevřít prohlížeč na nové kartě a povolit VPN";
@@ -2792,7 +2792,7 @@
 "shortcuts.activityTypeEnableVPNSuggestedPhrase" = "Povolit VPN";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeEnableVPNTitle" = "Otevřít prohlížeč Express Browser a povolit VPN";
+"shortcuts.activityTypeEnableVPNTitle" = "Otevřít prohlížeč UGC a povolit VPN";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeNewPrivateTabSuggestedPhrase" = "Otevřít novou soukromou kartu";
@@ -2813,7 +2813,7 @@
 "shortcuts.activityTypeOpenBookmarksSuggestedPhrase" = "Otevřít záložky";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenBookmarksTitle" = "Otevřít záložky prohlížeče Express Browser";
+"shortcuts.activityTypeOpenBookmarksTitle" = "Otevřít záložky prohlížeče UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenBraveNewsTitle" = "Otevřít Novinky Brave";
@@ -2828,7 +2828,7 @@
 "shortcuts.activityTypeOpenHistoryListSuggestedPhrase" = "Otevřít historii prohlížeče";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenHistoryListTitle" = "Otevřít historii prohlížeče Express Browser";
+"shortcuts.activityTypeOpenHistoryListTitle" = "Otevřít historii prohlížeče UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenPlaylistDescription" = "Začít přehrávat vaše videa v seznamu skladeb";
@@ -2849,7 +2849,7 @@
 "shortcuts.activityTypeOpenSyncedTabsTitle" = "Otevřít karty z jiných zařízení";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeTabDescription" = "Začít pomocí Express Browser bezpečně prohledávat webové stránky";
+"shortcuts.activityTypeTabDescription" = "Začít pomocí UGC bezpečně prohledávat webové stránky";
 
 /* No comment provided by engineer. */
 "shortcuts.customIntentOpenBookmarkSuggestedPhrase" = "Otevřít webové stránky Záložek";
@@ -2861,7 +2861,7 @@
 "shortcuts.customIntentOpenWebsiteSuggestedPhrase" = "Otevřít webovou stránku";
 
 /* Description for opening Brave Settings for altering Siri shortcut. */
-"shortcuts.shortcutOpenApplicationSettingsDescription" = "Tato možnost otevře nastavení Express Browser. Chcete-li změnit různé možnosti Siri, vyberte prosím položku nabídky „Siri a vyhledávání“ a přizpůsobte své volby.";
+"shortcuts.shortcutOpenApplicationSettingsDescription" = "Tato možnost otevře nastavení UGC. Chcete-li změnit různé možnosti Siri, vyberte prosím položku nabídky „Siri a vyhledávání“ a přizpůsobte své volby.";
 
 /* Button title that open application settings */
 "shortcuts.shortcutOpenApplicationSettingsTitle" = "Otevřít nastavení";
@@ -2957,10 +2957,10 @@
 "SiteShieldSettings" = "Štíty ";
 
 /* Title used when in warning pop-over when domain specific data save appears */
-"socialSharing.domainSpecificDataSavedTitle" = "Každý den ukládám data procházením webu přes prohlížeč Express Browser.";
+"socialSharing.domainSpecificDataSavedTitle" = "Každý den ukládám data procházením webu přes prohlížeč UGC.";
 
 /* Text used for social sharing together with Brave Shield values */
-"socialSharing.shareDescriptionTitle" = "Každý den ukládám data procházením webu přes prohlížeč Express Browser.";
+"socialSharing.shareDescriptionTitle" = "Každý den ukládám data procházením webu přes prohlížeč UGC.";
 
 /* Open search section of settings */
 "StandardTabSearch" = "Standardní karta";
@@ -3386,7 +3386,7 @@
 "themeQRCodeShareButton" = "Sdílet...";
 
 /* Title for QR popup encouraging users to share the code with their friends. */
-"themeQRCodeShareTitle" = "Sdílejte Express Browser se svými přáteli!";
+"themeQRCodeShareTitle" = "Sdílejte UGC se svými přáteli!";
 
 /* Selection to automatically color/style the user interface. */
 "ThemesAutomaticOption" = "Automaticky";
@@ -3539,19 +3539,19 @@
 "today.promoted" = "Propagované";
 
 /* Title for long press action sheet list which has item for rate / hide */
-"today.rateBraveCardActionSheetTitle" = "Ohodnoťte Express Browser v App Store";
+"today.rateBraveCardActionSheetTitle" = "Ohodnoťte UGC v App Store";
 
 /* Title for long press action that will hide Brave Rate Card */
 "today.rateBraveCardHideActionTitle" = "Skrýt";
 
 /* Button title / Title for long press action that will perform an action which open AppStore Rate screen */
-"today.rateBraveCardRateActionTitle" = "Ohodnotit Express Browser";
+"today.rateBraveCardRateActionTitle" = "Ohodnotit UGC";
 
 /* Subtitle shown on the Rate Brave Card */
 "today.rateBraveCardSubtitle" = "Řekněte nám, co si myslíte!";
 
 /* Title shown on the Rate Brave Card */
-"today.rateBraveCardTitle" = "Líbí se vám Express Browser?";
+"today.rateBraveCardTitle" = "Líbí se vám UGC?";
 
 /* No comment provided by engineer. */
 "today.refresh" = "Obnovit";
@@ -3632,13 +3632,13 @@
 "ViewOn" = "Zobrazit na %@";
 
 /* Explanation for warning alert why the microphone access required. */
-"voice.search.microphone.description.required" = "Povolte prosím přístup k mikrofonu v nastavení systému iOS, aby Express Browser mohl používat anonymní hlasové vyhledávání.";
+"voice.search.microphone.description.required" = "Povolte prosím přístup k mikrofonu v nastavení systému iOS, aby UGC mohl používat anonymní hlasové vyhledávání.";
 
 /* Title for warning alert microphone access is required. */
 "voice.search.microphone.title.required" = "Vyžaduje se přístup k mikrofonu";
 
 /* Disclaimer for screen to search using voice. */
-"voice.search.screen.disclaimer" = "Express Browser neukládá ani nesdílí vaše hlasové vyhledávání.";
+"voice.search.screen.disclaimer" = "UGC neukládá ani nesdílí vaše hlasové vyhledávání.";
 
 /* The date your wallet was created */
 "WalletCreationDate" = "Datum vytvoření peněženky";

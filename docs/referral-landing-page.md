@@ -167,6 +167,39 @@ Content (confirm `package_name` and `sha256_cert_fingerprints` with the Android 
 
 If verification succeeds, Android skips the landing page entirely for installed users. The landing page is only hit by users without the app — which is exactly when we want to capture the fingerprint and redirect to Play Store.
 
+### iPhone (Universal Links)
+
+The iOS app (UGC, bundle ID `com.discourse.browser`, Apple team `59358QUB2T`) claims `www.getugc.app` and `getugc.app`, plus the old `browser.express` hosts, in its associated domains. iOS only opens the app for these links once the site publishes an Apple App Site Association file:
+
+```
+https://www.getugc.app/.well-known/apple-app-site-association
+```
+
+Serve it with `Content-Type: application/json`, over HTTPS, with **no redirect** (Apple's CDN doesn't follow redirects, so the bare `getugc.app` needs its own copy rather than its 308 to `www`). Content:
+
+```json
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["59358QUB2T.com.discourse.browser"],
+        "components": [
+          { "/": "/refer", "comment": "referral links (?code=)" },
+          { "/": "/t/*", "comment": "shared posts and takes" },
+          { "/": "/view", "comment": "old take links (?id=)" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Beta and Nightly builds use `com.discourse.browser.beta` and `com.discourse.browser.nightly`; add `59358QUB2T.com.discourse.browser.beta` / `.nightly` to `appIDs` to test with them.
+
+**Verify after publishing:** `curl -sI https://www.getugc.app/.well-known/apple-app-site-association` should answer `200` with `application/json`; Apple's CDN copy is at `https://app-site-association.cdn-apple.com/a/v1/www.getugc.app` (it can take a day to refresh).
+
+The iOS share page for people **without** the app should send them to the App Store rather than Google Play once the app is listed: today `/view?id=` answers `307` to Google Play for every visitor.
+
 ---
 
 ## 6. Backend endpoints (NOT frontend work, but you need to know they exist)

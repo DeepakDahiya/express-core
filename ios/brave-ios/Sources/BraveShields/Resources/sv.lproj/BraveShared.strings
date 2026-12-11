@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Den här webbplatsen har börjat blockera vissa annonsblockerare, vilket innebär att deras webbplats kanske inte fungerar som förväntat.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "För att lösa det här problemet kan Express Browser justera dina Shields-inställningar åt dig. När du har justerat kan du prova att titta på det här innehållet i Brave Player istället.";
+"AntiAdBlockWarningDescription2" = "För att lösa det här problemet kan UGC justera dina Shields-inställningar åt dig. När du har justerat kan du prova att titta på det här innehållet i Brave Player istället.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Behåll nuvarande inställningar";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Gå tillbaka";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Eftersom du begärde att aggressivt blockera spårare och annonser blockerar Express Browser den här webbplatsen före den första nätverksanslutningen.";
+"DomainBlockedPageDescription" = "Eftersom du begärde att aggressivt blockera spårare och annonser blockerar UGC den här webbplatsen före den första nätverksanslutningen.";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Express Browser har förhindrat följande webbplats från att laddas:";
+"DomainBlockedPageMessage" = "UGC har förhindrat följande webbplats från att laddas:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Den här webbplatsen kan försöka spåra dig på andra webbplatser";

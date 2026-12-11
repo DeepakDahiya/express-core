@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Этот сайт начал запрещать некоторые блокировщики рекламы. Часть его функций могут не работать.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "Чтобы решить проблему, Express Browser может изменить настройки щитов. После этого попробуйте воспользоваться Brave Проигрывателем.";
+"AntiAdBlockWarningDescription2" = "Чтобы решить проблему, UGC может изменить настройки щитов. После этого попробуйте воспользоваться Brave Проигрывателем.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Оставить без изменений";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Назад";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Браузер Express Browser заблокировал этот сайт перед первым подключением, потому что вы настроили полную блокировку трекеров и рекламы.";
+"DomainBlockedPageDescription" = "Браузер UGC заблокировал этот сайт перед первым подключением, потому что вы настроили полную блокировку трекеров и рекламы.";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Express Browser предотвратил загрузку следующего сайта:";
+"DomainBlockedPageMessage" = "UGC предотвратил загрузку следующего сайта:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Этот сайт может отслеживать ваши действия в сети";

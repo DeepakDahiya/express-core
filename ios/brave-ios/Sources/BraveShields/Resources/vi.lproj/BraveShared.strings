@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Trang web này đã bắt đầu chặn một số trình chặn quảng cáo, điều này có nghĩa là trang web của họ có thể không hoạt động như mong đợi.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "Để giải quyết vấn đề này, Express Browser có thể điều chỉnh cài đặt lá chắn cho bạn. Sau khi điều chỉnh, bạn có thể thử xem nội dung này trong Brave Player.";
+"AntiAdBlockWarningDescription2" = "Để giải quyết vấn đề này, UGC có thể điều chỉnh cài đặt lá chắn cho bạn. Sau khi điều chỉnh, bạn có thể thử xem nội dung này trong Brave Player.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Giữ cài đặt hiện tại";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Quay Lại";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Bởi vì bạn đã yêu cầu chặn nghiêm ngặt các trình theo dõi và quảng cáo, Express Browser sẽ chặn trang web này trước lần kết nối mạng đầu tiên.";
+"DomainBlockedPageDescription" = "Bởi vì bạn đã yêu cầu chặn nghiêm ngặt các trình theo dõi và quảng cáo, UGC sẽ chặn trang web này trước lần kết nối mạng đầu tiên.";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Express Browser đã ngăn không cho website sau đây được tải:";
+"DomainBlockedPageMessage" = "UGC đã ngăn không cho website sau đây được tải:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Trang web này có thể cố gắng theo dõi bạn trên các trang web khác";

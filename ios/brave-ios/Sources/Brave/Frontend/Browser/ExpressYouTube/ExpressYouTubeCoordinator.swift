@@ -624,7 +624,7 @@ final class ExpressYouTubeCoordinator {
 
   // MARK: Referral links
 
-  /// A `browser.express/refer?code=…` link opened the app: attribute the install.
+  /// A `getugc.app/refer?code=…` link opened the app: attribute the install.
   func handleIncoming(_ url: URL) {
     if let code = ExpressReferralLink.code(in: url) {
       ExpressAnalytics.shared.capture("referral_app_deep_link_received", ["code": code])

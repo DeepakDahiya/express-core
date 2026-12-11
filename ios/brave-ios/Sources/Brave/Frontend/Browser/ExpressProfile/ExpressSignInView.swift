@@ -230,9 +230,12 @@ struct ExpressSignInView: View {
 
   private var header: some View {
     HStack {
-      Text("express")
-        .font(.system(size: 23, weight: .semibold))
-        .foregroundColor(Color(ExpressSignInColors.textPrimary))
+      // The UGC wordmark, 32 pt tall as on Android's sign-in screen.
+      Image("ugc-wordmark", bundle: .module)
+        .resizable()
+        .scaledToFit()
+        .frame(height: 32)
+        .accessibilityLabel("UGC")
         .accessibilityAddTraits(.isHeader)
       Spacer()
       Button {
@@ -459,7 +462,7 @@ struct ExpressSignInView: View {
         .foregroundColor(Color(ExpressSignInColors.textPrimary))
         .multilineTextAlignment(.center)
         .padding(.top, 41)
-      Text("Your number is verified.\nMake yourself at home in Express.")
+      Text("Your number is verified.\nMake yourself at home in UGC.")
         .font(.system(size: 16))
         .foregroundColor(Color(ExpressSignInColors.textSecondary))
         .multilineTextAlignment(.center)

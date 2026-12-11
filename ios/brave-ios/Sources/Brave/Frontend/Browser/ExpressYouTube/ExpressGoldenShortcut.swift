@@ -214,7 +214,7 @@ struct ExpressGoldenShortcutSheet: View {
 
   @State private var added = false
 
-  static let howToUse = "Touch and hold the Express Browser icon on your Home Screen, then tap YouTube."
+  static let howToUse = "Touch and hold the UGC icon on your Home Screen, then tap YouTube."
 
   /// Android's `golden_youtube_shortcut_cta_bg`.
   private static let buttonGradient = LinearGradient(
@@ -257,7 +257,7 @@ struct ExpressGoldenShortcutSheet: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("You've Unlocked Golden YouTube")
         .accessibilityAddTraits(.isHeader)
-        Text("Add a YouTube shortcut to your Home Screen to open YouTube straight in Express Browser.")
+        Text("Add a YouTube shortcut to your Home Screen to open YouTube straight in UGC.")
           .font(.system(size: 13))
           .foregroundColor(Color(ExpressYouTubeColors.goldenBody))
           .multilineTextAlignment(.center)

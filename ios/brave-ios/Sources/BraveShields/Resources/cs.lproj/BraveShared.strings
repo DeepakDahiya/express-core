@@ -17,7 +17,7 @@
 "AntiAdBlockWarningDescription" = "Tato webová stránka začala blokovat některé blokátory reklam, což znamená, že jejich webová stránka nemusí fungovat podle očekávání.";
 
 /* A descriptive message explaining to disable shields on this site. */
-"AntiAdBlockWarningDescription2" = "Chcete-li tento problém vyřešit, může za vás Express Browser upravit nastavení vašich štítů. Po úpravě můžete zkusit sledovat tento obsah v přehrávači Brave.";
+"AntiAdBlockWarningDescription2" = "Chcete-li tento problém vyřešit, může za vás UGC upravit nastavení vašich štítů. Po úpravě můžete zkusit sledovat tento obsah v přehrávači Brave.";
 
 /* A button that dismisses the warning and does nothing. */
 "AntiAdBlockWarningDismissButton" = "Zachovat aktuální nastavení";
@@ -95,10 +95,10 @@
 "DomainBlockedGoBackAction" = "Přejít zpět";
 
 /* A description in the warning page that appears when a page was blocked */
-"DomainBlockedPageDescription" = "Jelikož jste požádali o agresivní blokování sledovačů a reklam, Express Browser tuto stránku před prvním připojením k síti blokuje. ";
+"DomainBlockedPageDescription" = "Jelikož jste požádali o agresivní blokování sledovačů a reklam, UGC tuto stránku před prvním připojením k síti blokuje. ";
 
 /* A message in the warning page that appears when a page was blocked */
-"DomainBlockedPageMessage" = "Prohlížeč Express Browser zabránil načtení následujícího webu:";
+"DomainBlockedPageMessage" = "Prohlížeč UGC zabránil načtení následujícího webu:";
 
 /* A title in the warning page that appears when a page was blocked */
 "DomainBlockedPageTitle" = "Tato webová stránka se vás může pokusit sledovat i na jiných webových stránkách";

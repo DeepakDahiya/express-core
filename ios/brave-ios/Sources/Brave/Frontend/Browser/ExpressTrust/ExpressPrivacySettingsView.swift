@@ -57,7 +57,7 @@ enum ExpressProtectedSites {
 
 // MARK: - Clear on exit
 
-/// "Clear data when I close Express". Like Android it takes effect at the next launch: history,
+/// "Clear data when I close UGC". Like Android it takes effect at the next launch: history,
 /// cache, cookies and site data, and recent searches go as the browser starts (passwords and
 /// downloads are left alone).
 enum ExpressClearOnExit {
@@ -145,7 +145,7 @@ struct ExpressPrivacySettingsView: View {
 
         sectionTitle("Data")
         toggleRow(
-          "Clear data when I close Express",
+          "Clear data when I close UGC",
           symbol: "clock.arrow.circlepath",
           isOn: Binding(
             get: { isClearOnExitOn },

@@ -290,8 +290,8 @@ class TopToolbarView: UIView, ToolbarProtocol {
 
   private(set) lazy var shieldsButton: ToolbarButton = {
     let button = ToolbarButton()
-    // Express Browser shows a neutral shield instead of the Brave logo.
-    button.setImage(UIImage(braveSystemNamed: "leo.shield.done"), for: .normal)
+    // UGC shows its app icon here in place of the Brave logo, as Android's toolbar does (be_logo).
+    button.setImage(Self.ugcShieldsIcon, for: .normal)
     button.addTarget(self, action: #selector(didTapBraveShieldsButton), for: .touchUpInside)
     button.imageView?.contentMode = .scaleAspectFit
     button.accessibilityLabel = Strings.bravePanel
@@ -943,8 +943,8 @@ class TopToolbarView: UIView, ToolbarProtocol {
 
   /// Update the shields icon based on whether or not shields are enabled for this site
   func refreshShieldsStatus() {
-    // Default on. Express Browser shows a neutral shield instead of the Brave logo,
-    // dimmed when shields are off (Brave used a greyscale logo for that).
+    // Default on. UGC shows its app icon instead of the Brave logo, dimmed when shields are off
+    // (Brave used a greyscale logo for that).
     var isShieldsOn = true
     if let currentURL = currentURL, currentURL.isWebPage(includeDataURIs: false) {
       let isShieldsEnabled =
@@ -959,9 +959,21 @@ class TopToolbarView: UIView, ToolbarProtocol {
       isShieldsOn = false
     }
 
-    shieldsButton.setImage(UIImage(braveSystemNamed: "leo.shield.done"), for: .normal)
+    shieldsButton.setImage(Self.ugcShieldsIcon, for: .normal)
     shieldsButton.alpha = isShieldsOn ? 1 : 0.4
   }
+
+  /// The UGC app icon drawn at toolbar size (22 pt), in its own colours. Falls back to the neutral
+  /// shield if the asset is missing.
+  private static let ugcShieldsIcon: UIImage? = {
+    guard let icon = UIImage(named: "ugc-app-icon", in: .module, compatibleWith: nil) else {
+      return UIImage(braveSystemNamed: "leo.shield.done")
+    }
+    let side: CGFloat = 22
+    return UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+      .image { _ in icon.draw(in: CGRect(x: 0, y: 0, width: side, height: side)) }
+      .withRenderingMode(.alwaysOriginal)
+  }()
 
   // MARK: Actions
 

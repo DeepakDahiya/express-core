@@ -38,7 +38,7 @@ extension Strings {
     public static let credentialListTitle = NSLocalizedString(
       "CredentialProvider.credentialListTitle",
       bundle: .module,
-      value: "Express Browser Passwords",
+      value: "UGC Passwords",
       comment:
         "The title shown at the top of a list of credentials. 'Brave' in this case is the company name"
     )

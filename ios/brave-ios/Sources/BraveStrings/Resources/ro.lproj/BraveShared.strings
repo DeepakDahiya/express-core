@@ -11,7 +11,7 @@
 "AccessPhotoDeniedAlertMessage" = "Asta îți va permite să salvezi imaginea în Galerie.";
 
 /* See http://mzl.la/1G7uHo7 */
-"AccessPhotoDeniedAlertTitle" = "Express Browser dorește să acceseze galeria ta de poze.";
+"AccessPhotoDeniedAlertTitle" = "UGC dorește să acceseze galeria ta de poze.";
 
 /* Label to display in the Discoverability overlay for keyboard shortcuts */
 "addBookmarkTitle" = "Adaugă marcaj";
@@ -44,7 +44,7 @@
 "AlwaysShow" = "Activat";
 
 /* Touch ID or PIN entry prompt subtitle when accessing Brave with the Browser Lock feature enabled */
-"AuthenticationLoginsTouchReason" = "Asta îți autentifică accesul la Express Browser";
+"AuthenticationLoginsTouchReason" = "Asta îți autentifică accesul la UGC";
 
 /* Label for Cancel button */
 "AuthPromptAlertCancelButtonTitle" = "Anulare";
@@ -233,7 +233,7 @@
 "BraveTranslate.settingsScreenTitle" = "Translate";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
-"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Atunci când este activat, Express Browser va detecta automat limba curentă a paginii tale și va afișa un buton de traducere în bara URL.";
+"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Atunci când este activat, UGC va detecta automat limba curentă a paginii tale și va afișa un buton de traducere în bara URL.";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
 "BraveTranslate.settingsTranslateEnabledOptionTitle" = "Traducere activată";
@@ -248,7 +248,7 @@
 "BrowserLock" = "Blocare Browser";
 
 /* Description for setting to enable the browser lock privacy feature */
-"BrowserLockDescription" = "Deblocare Express Browser cu Touch ID, Face ID sau passcode de sistem.";
+"BrowserLockDescription" = "Deblocare UGC cu Touch ID, Face ID sau passcode de sistem.";
 
 /* Settings item for clearing browsing history */
 "BrowsingHistory" = "Istoric de navigare";
@@ -263,13 +263,13 @@
 "callout.bottomBarCalloutDescription" = "Mută bara de adrese, filele, marcajele și alte instrumente în partea de jos a browser-ului.";
 
 /* Title for Bottom Bar Callout View */
-"callout.bottomBarCalloutTitle" = "Personalizează bara de file Express Browser";
+"callout.bottomBarCalloutTitle" = "Personalizează bara de file UGC";
 
 /* Description - Description used for main button in Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutButtonDescription" = "Setează Express Browser ca browser implicit?";
+"callout.defaultBrowserCalloutButtonDescription" = "Setează UGC ca browser implicit?";
 
 /* Subtitle - Description for Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutDescription" = "Atunci când Express Browser este setat ca browser implicit, orice link pe care îl accesezi va beneficia de setările de confidențialitate ale lui Express Browser.  ";
+"callout.defaultBrowserCalloutDescription" = "Atunci când UGC este setat ca browser implicit, orice link pe care îl accesezi va beneficia de setările de confidențialitate ale lui UGC.  ";
 
 /* Title for main button in Default Browser Full Screen Callout */
 "callout.defaultBrowserCalloutPrimaryButtonTitle" = "Setează ca implicit";
@@ -596,25 +596,25 @@
 "defaultBrowserCallout.introOpenSettingsButtonText" = "Deschide Setările";
 
 /* Primary text on default browser popup screen */
-"defaultBrowserCallout.introPrimaryText" = "Deschide toate link-urile în Express Browser pentru a îți proteja confidențialitatea";
+"defaultBrowserCallout.introPrimaryText" = "Deschide toate link-urile în UGC pentru a îți proteja confidențialitatea";
 
 /* Secondary text on default browser popup. */
 "defaultBrowserCallout.introSecondaryText" = "Shields blochează reclamele și urmăritorii și îți economisește date și timp la fiecare site vizitat";
 
 /* Tertiary text on default browser popup screen */
-"defaultBrowserCallout.introTertiaryText" = "Deschide Setările, apasă pe \"Aplicație implicită browser\" și selectează Express Browser.";
+"defaultBrowserCallout.introTertiaryText" = "Deschide Setările, apasă pe \"Aplicație implicită browser\" și selectează UGC.";
 
 /* Notification body to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationBody" = "Setează Express Browser ca browser implicit";
+"defaultBrowserCallout.notificationBody" = "Setează UGC ca browser implicit";
 
 /* Notification title to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationTitle" = "Obține protecția Express Browser pentru fiecare link";
+"defaultBrowserCallout.notificationTitle" = "Obține protecția UGC pentru fiecare link";
 
 /* No comment provided by engineer. */
 "defaultBrowserCalloutCloseAccesabilityLabel" = "Închide fereastra de browser implicit";
 
 /* Name for default Brave theme. */
-"defaultThemeName" = "Express Browser implicit";
+"defaultThemeName" = "UGC implicit";
 
 /* No comment provided by engineer. */
 "Delete" = "Șterge";
@@ -719,7 +719,7 @@
 "ErrorPageReloadButtonTitle" = "Reîncarcă";
 
 /* Additional warning text when clicking the Advanced button on error pages. %@ is a placeholder, do not localize it. Do not localize <br />. */
-"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ utilizează în mod normal criptarea pentru a-ți proteja informațiile. Când Express Browser a încercat să se conecteze la %2$@ de data aceasta, site-ul a trimis înapoi acreditări neobișnuite și incorecte. Acest lucru se poate întâmpla atunci când un atacator încearcă să pretindă că este %3$@ sau un ecran de conectare Wi-Fi a întrerupt conexiunea. Informațiile tale sunt în continuare securizate, deoarece Express Browser a întrerupt conexiunea înainte ca orice date să fie schimbate.<br />Nu poți vizita %4$@ în acest moment, deoarece site-ul web utilizează certificate pinning. Erorile de rețea și atacurile sunt de obicei temporare, astfel încât această pagină va funcționa probabil mai târziu.";
+"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ utilizează în mod normal criptarea pentru a-ți proteja informațiile. Când UGC a încercat să se conecteze la %2$@ de data aceasta, site-ul a trimis înapoi acreditări neobișnuite și incorecte. Acest lucru se poate întâmpla atunci când un atacator încearcă să pretindă că este %3$@ sau un ecran de conectare Wi-Fi a întrerupt conexiunea. Informațiile tale sunt în continuare securizate, deoarece UGC a întrerupt conexiunea înainte ca orice date să fie schimbate.<br />Nu poți vizita %4$@ în acest moment, deoarece site-ul web utilizează certificate pinning. Erorile de rețea și atacurile sunt de obicei temporare, astfel încât această pagină va funcționa probabil mai târziu.";
 
 /* Additional warning text when clicking the Advanced button on error pages */
 "ErrorPagesAdvancedWarningDetails" = "Acest server nu a putut dovedi că este %@; certificatul său de securitate nu este recunoscut de către sistemul de operare. Acest lucru poate fi cauzat de o configurație greșită sau de un atacator care încearcă să îți intercepteze conexiunea.";
@@ -770,13 +770,13 @@
 "expressPrivateNTP.notSavedForms" = "informațiile introduse în formulare.";
 
 /* Introduces a bulleted list of data that private mode doesn't save. The text between <em> and </em> is highlighted. */
-"expressPrivateNTP.notSavedHeader" = "Express Browser <em>nu va salva</em>:";
+"expressPrivateNTP.notSavedHeader" = "UGC <em>nu va salva</em>:";
 
 /* Bullet point: data that private mode doesn't save. 'Browsing history' is the history of visited websites. */
 "expressPrivateNTP.notSavedHistory" = "istoricul de navigare,";
 
 /* Subtitle of the private new tab page, under its title. */
-"expressPrivateNTP.subtitle" = "Alte persoane care folosesc acest dispozitiv nu îți vor vedea activitatea, astfel că poți naviga în mod privat. Acest lucru nu va schimba modul în care site-urile pe care le accesezi și serviciile pe care acestea le folosesc, inclusiv Express Browser, colectează datele. Descărcările și marcajele se vor salva.";
+"expressPrivateNTP.subtitle" = "Alte persoane care folosesc acest dispozitiv nu îți vor vedea activitatea, astfel că poți naviga în mod privat. Acest lucru nu va schimba modul în care site-urile pe care le accesezi și serviciile pe care acestea le folosesc, inclusiv UGC, colectează datele. Descărcările și marcajele se vor salva.";
 
 /* Title of the private new tab page. Private mode hides your browsing from other people using the same device; it does not make you anonymous. */
 "expressPrivateNTP.title" = "Ați trecut în modul incognito";
@@ -1220,7 +1220,7 @@
 "OBSearchEngineDetail" = "Selectează motorul de căutare implicit";
 
 /* Title for search engine onboarding screen */
-"OBSearchEngineTitle" = "Bun venit la browser-ul Express Browser";
+"OBSearchEngineTitle" = "Bun venit la browser-ul UGC";
 
 /* Detail text for shields onboarding screen */
 "OBShieldsDetail" = "Blochează urmăritorii ce îți afectează confidențialitatea astfel încât să poți naviga fără a fi urmărit pe internet";
@@ -1238,7 +1238,7 @@
 "onboarding.blockedAdsOnboardingBigTechInformationText" = "%1$@ și încă %2$lld alte reclame și urmăritori blocați";
 
 /* The footnote indicating what Brave shields is blocking */
-"onboarding.blockedAdsOnboardingFootnoteText" = "Vizualizează toate lucrurile dăunătoare pe care Express Browser le-a blocat cu ajutorul Shields pe fiecare pagină.";
+"onboarding.blockedAdsOnboardingFootnoteText" = "Vizualizează toate lucrurile dăunătoare pe care UGC le-a blocat cu ajutorul Shields pe fiecare pagină.";
 
 /* The text describing user where they should press in order to open Shield panel */
 "onboarding.blockedAdsOnboardingInstructionsText" = "Apasă pentru a deschide Shields.  ";
@@ -1265,13 +1265,13 @@
 "onboarding.ntpOnboardingPopOverTrackerDescription" = "Prin blocarea urmăritorilor și a reclamelor, site-urile web utilizează mai puține date și se încarcă mult mai repede.";
 
 /* Description for the Omnibox (URL Bar) pop-over that describes faster load times. */
-"onboarding.omniboxOnboardingPopOverDescription" = "Vezi diferența Express Browser:\nFără reclame. Fără urmăritori. Încărcarea paginii este mult mai rapidă.";
+"onboarding.omniboxOnboardingPopOverDescription" = "Vezi diferența UGC:\nFără reclame. Fără urmăritori. Încărcarea paginii este mult mai rapidă.";
 
 /* Title for the Omnibox (URL Bar) pop-over that describes faster load times. */
 "onboarding.omniboxOnboardingPopOverTitle" = "Tastează numele sau adresa URL a unui site";
 
 /* Title for Welcome Screen in Onboarding */
-"onboarding.welcomeScreenTitle" = "Bun venit la Express Browser";
+"onboarding.welcomeScreenTitle" = "Bun venit la UGC";
 
 /* Continue button to navigate to next onboarding screen. */
 "OnboardingContinueButton" = "Continuă";
@@ -1520,7 +1520,7 @@
 "PersistentPrivateBrowsing" = "Navigare privată persistentă";
 
 /* Persistent private browsing alert message to existing users */
-"PersistentPrivateBrowsingAlertMessage" = "Permite ca Express Browser să restabilească filele de navigare privată chiar dacă închizi / redeschizi aplicația";
+"PersistentPrivateBrowsingAlertMessage" = "Permite ca UGC să restabilească filele de navigare privată chiar dacă închizi / redeschizi aplicația";
 
 /* Persistent private browsing alert title to existing users */
 "PersistentPrivateBrowsingAlertTitle" = "Restabilește filele private";
@@ -1982,7 +1982,7 @@
 "privacyHub.notificationCalloutButtonText" = "Activează notificările";
 
 /* Message of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
-"privacyHub.notificationMessage" = "O recapitulare a modului în care Express Browser te-a protejat online în această săptămână.";
+"privacyHub.notificationMessage" = "O recapitulare a modului în care UGC te-a protejat online în această săptămână.";
 
 /* Title of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
 "privacyHub.notificationTitle" = "Raportul săptămânal de confidențialitate ";
@@ -2072,10 +2072,10 @@
 "PrivateBrowsingOnlyWarning" = "Navigarea exclusiv privată va închide toate filele curente și te va deconecta de pe toate site-urile.";
 
 /* Private tab details */
-"PrivateTabBody" = "Filele private nu sunt salvate în Express Browser insă asta nu îți acordă anonimitate online. Site-urile pe care le vizitezi într-o filă privată  nu vor apărea în istoric iar cookie-urile asociate dispar întotdeauna când le închizi - nu va rămâne nicio urmă a acestora în Express Browser. Cu toate acestea, descărcările vor fi salvate.\nOperatorul tău de telefonie mobilă (sau proprietarul rețelei Wi-Fi sau VPN la care ești conectat) poate vedea ce site-uri vizitezi iar aceste site-uri vor afla adresa ta IP publică chiar și în navigarea din filele private.";
+"PrivateTabBody" = "Filele private nu sunt salvate în UGC insă asta nu îți acordă anonimitate online. Site-urile pe care le vizitezi într-o filă privată  nu vor apărea în istoric iar cookie-urile asociate dispar întotdeauna când le închizi - nu va rămâne nicio urmă a acestora în UGC. Cu toate acestea, descărcările vor fi salvate.\nOperatorul tău de telefonie mobilă (sau proprietarul rețelei Wi-Fi sau VPN la care ești conectat) poate vedea ce site-uri vizitezi iar aceste site-uri vor afla adresa ta IP publică chiar și în navigarea din filele private.";
 
 /* Private tab detail text */
-"PrivateTabDetails" = "Utilizarea filelor private modifică doar ceea ce face Express Browser pe dispozitiv, nu schimbă comportamentul altcuiva.\n\nSite-urile îți află adresa IP de fiecare dată când le vizitezi. Pe baza adresei IP pot aproxima deseori unde te afli - de obicei, orașul tău. Uneori, această localizare poate fi mult mai specifică. De asemenea, site-urile știu tot ceea ce le spui în mod specific, cum ar fi termenii de căutare. Dacă te conectezi la un site prin folosirea de credențiale, site-ul te va asocia ca proprietarul acelui cont. Vei fi în continuare deconectat atunci când închizi fila privată deoarece Express Browser va elimina cookie-urile care te mențin conectat.\n\nCine te conectează la Internet (ISP-ul) poate vedea toată activitatea ta în rețea. Adesea, acesta este operatorul tău de telefonie mobilă. Dacă ești conectat la o rețea Wi-Fi, acesta este proprietarul rețelei respective iar dacă utilizezi un VPN, atunci este cel care administrează acel VPN. ISP-ul poate vedea ce site-uri vizitezi pe măsură ce le vizitezi. Dacă acele site-uri utilizează HTTPS, nu pot face mai mult decât o presupunere despre ceea ce faci pe acele site-uri. Dacă un site utilizează însă doar HTTP, atunci ISP-ul poate vedea totul: termenii de căutare, paginile pe care le citești cât și link-urile pe care le urmezi.\n\nÎn cazul în care un angajator îți gestionează dispozitivul, acesta ar putea, de asemenea, să urmărească to ce faci cu el. Folosirea filelor private probabil că nu îi va împiedica să știe ce site-uri ai accesat. Altcineva care are acces la dispozitiv ar putea, de asemenea, să fi instalat un software care îți monitorizează activitatea, iar filele private nu te vor proteja nici în acest caz.";
+"PrivateTabDetails" = "Utilizarea filelor private modifică doar ceea ce face UGC pe dispozitiv, nu schimbă comportamentul altcuiva.\n\nSite-urile îți află adresa IP de fiecare dată când le vizitezi. Pe baza adresei IP pot aproxima deseori unde te afli - de obicei, orașul tău. Uneori, această localizare poate fi mult mai specifică. De asemenea, site-urile știu tot ceea ce le spui în mod specific, cum ar fi termenii de căutare. Dacă te conectezi la un site prin folosirea de credențiale, site-ul te va asocia ca proprietarul acelui cont. Vei fi în continuare deconectat atunci când închizi fila privată deoarece UGC va elimina cookie-urile care te mențin conectat.\n\nCine te conectează la Internet (ISP-ul) poate vedea toată activitatea ta în rețea. Adesea, acesta este operatorul tău de telefonie mobilă. Dacă ești conectat la o rețea Wi-Fi, acesta este proprietarul rețelei respective iar dacă utilizezi un VPN, atunci este cel care administrează acel VPN. ISP-ul poate vedea ce site-uri vizitezi pe măsură ce le vizitezi. Dacă acele site-uri utilizează HTTPS, nu pot face mai mult decât o presupunere despre ceea ce faci pe acele site-uri. Dacă un site utilizează însă doar HTTP, atunci ISP-ul poate vedea totul: termenii de căutare, paginile pe care le citești cât și link-urile pe care le urmezi.\n\nÎn cazul în care un angajator îți gestionează dispozitivul, acesta ar putea, de asemenea, să urmărească to ce faci cu el. Folosirea filelor private probabil că nu îi va împiedica să știe ce site-uri ai accesat. Altcineva care are acces la dispozitiv ar putea, de asemenea, să fi instalat un software care îți monitorizează activitatea, iar filele private nu te vor proteja nici în acest caz.";
 
 /* Private tab information link */
 "PrivateTabLink" = "Află mai multe despre filele private.";
@@ -2087,7 +2087,7 @@
 "QuickSearchEngines" = "Motoare de căutare rapidă";
 
 /* Open the App Store to rate Brave. */
-"RateBrave" = "Evaluează Express Browser";
+"RateBrave" = "Evaluează UGC";
 
 /* Accessibility label for button increasing font size in display settings of reader mode */
 "ReaderModeBiggerFontButtonAccessibilityLabel" = "Măreste dimensiunea textului";
@@ -2276,10 +2276,10 @@
 "RestoreTabNegativeButtonTitle" = "Nu";
 
 /* Restore Tabs Prompt Description */
-"RestoreTabOnCrashAlertMessage" = "Din păcate, Express Browser s-a blocat sau nu a fost închis corect.\nRestabilește filele?";
+"RestoreTabOnCrashAlertMessage" = "Din păcate, UGC s-a blocat sau nu a fost închis corect.\nRestabilește filele?";
 
 /* Restore Tabs Prompt Title */
-"RestoreTabOnCrashAlertTitle" = "Express Browser s-a închis în mod neașteptat.";
+"RestoreTabOnCrashAlertTitle" = "UGC s-a închis în mod neașteptat.";
 
 /* Body for Brave Talk rewards opt-in screen */
 "rewards.braveTalkRewardsOptInBody" = "Cu Brave Rewards poți vizualiza reclame care protejează confidențialitatea din rețeaua Brave Ads. Fără urmăritori. Fără încetiniri. Datele tale rămân complet în siguranță.";
@@ -2606,7 +2606,7 @@
 "searchSuggestionsSubtitle" = "Doriți să activezi sugestiile de Căutare?";
 
 /* Title of an action that allows user to perform a one-click web search for selected text */
-"SearchWithBrave" = "Caută cu Express Browser";
+"SearchWithBrave" = "Caută cu UGC";
 
 /* Settings security section title */
 "Security" = "Securitate";
@@ -2615,16 +2615,16 @@
 "sendButtonTitle" = "Trimite";
 
 /* Message displayed in the crash dialog above the buttons used to select when sending reports */
-"SendCrashReportAlertMessage" = "Trimite un raport de crash astfel încât Express Browser să poată rezolva problema?";
+"SendCrashReportAlertMessage" = "Trimite un raport de crash astfel încât UGC să poată rezolva problema?";
 
 /* Title for prompt displayed to user after the app crashes */
-"SendCrashReportAlertTitle" = "Oops! Express Browser s-a blocat";
+"SendCrashReportAlertTitle" = "Oops! UGC s-a blocat";
 
 /* Used as a button label for crash dialog prompt */
 "SendReportButtonTitle" = "Trimite raportul";
 
 /* No comment provided by engineer. */
-"setDefaultBrowserCalloutTitle" = "Express Browser poate fi acum setat ca browser implicit în iOS. Apasă aici pentru a deschide setările.";
+"setDefaultBrowserCalloutTitle" = "UGC poate fi acum setat ca browser implicit în iOS. Apasă aici pentru a deschide setările.";
 
 /* Settings item to set the Brave as a default browser on the iOS device. */
 "setDefaultBrowserSettingsCell" = "Setează ca browser implicit";
@@ -2648,7 +2648,7 @@
 "settings.autocloseTabsSetting" = "Închide filele";
 
 /* Description of autoclose tabs feature. */
-"settings.autocloseTabsSettingFooter" = "Permite ca Express Browser să închidă automat filele care nu au fost vizualizate recent.";
+"settings.autocloseTabsSettingFooter" = "Permite ca UGC să închidă automat filele care nu au fost vizualizate recent.";
 
 /* Label for the navigation link to quality settings view */
 "settings.highestQualityPlayback" = "Redare de cea mai înaltă calitate";
@@ -2663,7 +2663,7 @@
 "settings.media.rootSetting" = "Media";
 
 /* A toggle label which lets the user always open YouTube urls in Brave */
-"settings.openYouTubeInBrave" = "Deschide link-urile YouTube în Express Browser";
+"settings.openYouTubeInBrave" = "Deschide link-urile YouTube în UGC";
 
 /* No comment provided by engineer. */
 "settings.privacy.screenTimeSetting" = "Activează Screen Time";
@@ -2759,7 +2759,7 @@
 "ShieldsDefaultsFooter" = "Acestea sunt setările implicite pentru Shields. Modificarea lor nu va afecta setările existente per site.";
 
 /* No comment provided by engineer. */
-"ShieldsDownDisclaimer" = "Navighezi pe acest site fără protecția de confidențialitate oferită de Express Browser. Nu este în regulă cu scuturile activate?";
+"ShieldsDownDisclaimer" = "Navighezi pe acest site fără protecția de confidențialitate oferită de UGC. Nu este în regulă cu scuturile activate?";
 
 /* shields overview message */
 "ShieldsOverview" = "Site Shields îți permit să controlezi momentul în care reclamele și urmăritorii sunt blocate pentru fiecare site pe care îl vizitezi. Dacă preferi să vezi reclame pe un anumit site, le poți activa aici.";
@@ -2786,7 +2786,7 @@
 "shortcuts.activityTypeClearHistorySuggestedPhrase" = "Șterge istoricul de browser";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeClearHistoryTitle" = "Șterge istoricul de navigare Express Browser";
+"shortcuts.activityTypeClearHistoryTitle" = "Șterge istoricul de navigare UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeEnableVPNDescription" = "Deschide browser-ul într-o filă nouă și activează VPN-ul";
@@ -2795,7 +2795,7 @@
 "shortcuts.activityTypeEnableVPNSuggestedPhrase" = "Activează VPN";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeEnableVPNTitle" = "Deschide Express Browser și activează VPN";
+"shortcuts.activityTypeEnableVPNTitle" = "Deschide UGC și activează VPN";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeNewPrivateTabSuggestedPhrase" = "Deschide o filă privată nouă";
@@ -2816,7 +2816,7 @@
 "shortcuts.activityTypeOpenBookmarksSuggestedPhrase" = "Deschide marcajele";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenBookmarksTitle" = "Deschide marcajele Express Browser";
+"shortcuts.activityTypeOpenBookmarksTitle" = "Deschide marcajele UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenBraveNewsTitle" = "Deschide Brave News";
@@ -2831,7 +2831,7 @@
 "shortcuts.activityTypeOpenHistoryListSuggestedPhrase" = "Deschide istoric browser";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenHistoryListTitle" = "Deschide istoricul Express Browser";
+"shortcuts.activityTypeOpenHistoryListTitle" = "Deschide istoricul UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenPlaylistDescription" = "Începe să redai videoclipurile tale în Playlist";
@@ -2852,7 +2852,7 @@
 "shortcuts.activityTypeOpenSyncedTabsTitle" = "File deschise pe alte dispozitive";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeTabDescription" = "Începe să cauți în siguranță pe web cu Express Browser";
+"shortcuts.activityTypeTabDescription" = "Începe să cauți în siguranță pe web cu UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.customIntentOpenBookmarkSuggestedPhrase" = "Deschide site web din marcaje";
@@ -2864,7 +2864,7 @@
 "shortcuts.customIntentOpenWebsiteSuggestedPhrase" = "Deschide site web";
 
 /* Description for opening Brave Settings for altering Siri shortcut. */
-"shortcuts.shortcutOpenApplicationSettingsDescription" = "Această opțiune va deschide setările Express Browser. Pentru a modifica diverse opțiuni Siri, selectează elementul de meniu „Siri și căutare” și personalizează-ți opțiunile.";
+"shortcuts.shortcutOpenApplicationSettingsDescription" = "Această opțiune va deschide setările UGC. Pentru a modifica diverse opțiuni Siri, selectează elementul de meniu „Siri și căutare” și personalizează-ți opțiunile.";
 
 /* Button title that open application settings */
 "shortcuts.shortcutOpenApplicationSettingsTitle" = "Deschide Setările";
@@ -2960,10 +2960,10 @@
 "SiteShieldSettings" = "Shields";
 
 /* Title used when in warning pop-over when domain specific data save appears */
-"socialSharing.domainSpecificDataSavedTitle" = "În fiecare zi economisesc date folosind browserul Express Browser.";
+"socialSharing.domainSpecificDataSavedTitle" = "În fiecare zi economisesc date folosind browserul UGC.";
 
 /* Text used for social sharing together with Brave Shield values */
-"socialSharing.shareDescriptionTitle" = "În fiecare zi economisesc date folosind browserul Express Browser.";
+"socialSharing.shareDescriptionTitle" = "În fiecare zi economisesc date folosind browserul UGC.";
 
 /* Open search section of settings */
 "StandardTabSearch" = "Filă standard";
@@ -3389,7 +3389,7 @@
 "themeQRCodeShareButton" = "Trimite...";
 
 /* Title for QR popup encouraging users to share the code with their friends. */
-"themeQRCodeShareTitle" = "Împărtășește Express Browser cu prietenii tăi!";
+"themeQRCodeShareTitle" = "Împărtășește UGC cu prietenii tăi!";
 
 /* Selection to automatically color/style the user interface. */
 "ThemesAutomaticOption" = "Automat";
@@ -3542,19 +3542,19 @@
 "today.promoted" = "Promovat";
 
 /* Title for long press action sheet list which has item for rate / hide */
-"today.rateBraveCardActionSheetTitle" = "Evaluează Express Browser în App Store";
+"today.rateBraveCardActionSheetTitle" = "Evaluează UGC în App Store";
 
 /* Title for long press action that will hide Brave Rate Card */
 "today.rateBraveCardHideActionTitle" = "Ascunde";
 
 /* Button title / Title for long press action that will perform an action which open AppStore Rate screen */
-"today.rateBraveCardRateActionTitle" = "Evaluează Express Browser";
+"today.rateBraveCardRateActionTitle" = "Evaluează UGC";
 
 /* Subtitle shown on the Rate Brave Card */
 "today.rateBraveCardSubtitle" = "Spune-ne părerea ta!";
 
 /* Title shown on the Rate Brave Card */
-"today.rateBraveCardTitle" = "Îți place Express Browser?";
+"today.rateBraveCardTitle" = "Îți place UGC?";
 
 /* No comment provided by engineer. */
 "today.refresh" = "Actualizează";
@@ -3635,13 +3635,13 @@
 "ViewOn" = "Vezi pe %@";
 
 /* Explanation for warning alert why the microphone access required. */
-"voice.search.microphone.description.required" = "Te rog să permiți accesul lui Express Browser la microfon în setările de sistem iOS pentru a putea utiliza căutarea vocală anonimă.";
+"voice.search.microphone.description.required" = "Te rog să permiți accesul lui UGC la microfon în setările de sistem iOS pentru a putea utiliza căutarea vocală anonimă.";
 
 /* Title for warning alert microphone access is required. */
 "voice.search.microphone.title.required" = "Este necesar accesul la microfon";
 
 /* Disclaimer for screen to search using voice. */
-"voice.search.screen.disclaimer" = "Express Browser nu stochează și nu distribuie căutările tale vocale.";
+"voice.search.screen.disclaimer" = "UGC nu stochează și nu distribuie căutările tale vocale.";
 
 /* The date your wallet was created */
 "WalletCreationDate" = "Data creării portofelului";

@@ -100,9 +100,18 @@ extension ExpressAPIClient {
 
 /// The reader's share link, and the text Android shares with it.
 public enum ExpressReferralLink {
-  /// `www` on purpose: the bare domain redirects, which breaks app-link checks.
+  /// The website's host, as on Android (`ShareLinks.HOST`). `www` on purpose: the bare
+  /// getugc.app redirects, which breaks app-link checks.
+  public static let host = "www.getugc.app"
+
+  /// Every host the website's links arrive on: getugc.app, and browser.express, its old domain,
+  /// so links already shared there keep working (Android's `ShareLinks.WEBSITE_HOSTS`).
+  public static let websiteHosts: Set<String> = [
+    host, "getugc.app", "www.browser.express", "browser.express",
+  ]
+
   public static func url(code: String) -> URL? {
-    var components = URLComponents(string: "https://www.browser.express/refer")
+    var components = URLComponents(string: "https://\(host)/refer")
     components?.queryItems = [URLQueryItem(name: "code", value: code)]
     return components?.url
   }
@@ -113,9 +122,9 @@ public enum ExpressReferralLink {
     }
   }
 
-  /// The code in an incoming `browser.express/refer?code=…` link.
+  /// The code in an incoming `getugc.app/refer?code=…` link, on any of the website's hosts.
   public static func code(in url: URL) -> String? {
-    guard let host = url.host?.lowercased(), host == "browser.express" || host == "www.browser.express",
+    guard let host = url.host?.lowercased(), websiteHosts.contains(host),
       url.path.lowercased().hasPrefix("/refer")
     else { return nil }
     return URLComponents(url: url, resolvingAgainstBaseURL: false)?
@@ -141,7 +150,7 @@ public final class ExpressReferralTracker {
   private let linkedKey = "express.referral.linked_attempts"
   private var isSending = false
 
-  /// A `browser.express/refer?code=…` link opened the app.
+  /// A `getugc.app/refer?code=…` link (or one on the old browser.express) opened the app.
   public func handleIncoming(_ url: URL) {
     guard let code = ExpressReferralLink.code(in: url) else { return }
     guard !defaults.bool(forKey: attributedKey), defaults.string(forKey: pendingCodeKey) == nil

@@ -11,7 +11,7 @@
 "AccessPhotoDeniedAlertMessage" = "Cette action vous permet d'enregistrer l'image dans Pellicule.";
 
 /* See http://mzl.la/1G7uHo7 */
-"AccessPhotoDeniedAlertTitle" = "Express Browser souhaite accéder à vos photos";
+"AccessPhotoDeniedAlertTitle" = "UGC souhaite accéder à vos photos";
 
 /* Label to display in the Discoverability overlay for keyboard shortcuts */
 "addBookmarkTitle" = "Ajouter aux favoris";
@@ -44,7 +44,7 @@
 "AlwaysShow" = "Activé";
 
 /* Touch ID or PIN entry prompt subtitle when accessing Brave with the Browser Lock feature enabled */
-"AuthenticationLoginsTouchReason" = "Authentifie votre accès à Express Browser";
+"AuthenticationLoginsTouchReason" = "Authentifie votre accès à UGC";
 
 /* Label for Cancel button */
 "AuthPromptAlertCancelButtonTitle" = "Annuler";
@@ -233,7 +233,7 @@
 "BraveTranslate.settingsScreenTitle" = "Traduction";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
-"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Lorsque cette option est activée, Express Browser détecte automatiquement la langue de la page actuelle et affiche un bouton de traduction dans la barre d'URL.";
+"BraveTranslate.settingsTranslateEnabledOptionDescription" = "Lorsque cette option est activée, UGC détecte automatiquement la langue de la page actuelle et affiche un bouton de traduction dans la barre d'URL.";
 
 /* This text is for a Toggle that allows the user to enable or disable page translation. */
 "BraveTranslate.settingsTranslateEnabledOptionTitle" = "Activer la traduction";
@@ -248,7 +248,7 @@
 "BrowserLock" = "Verrouillage du navigateur";
 
 /* Description for setting to enable the browser lock privacy feature */
-"BrowserLockDescription" = "Déverrouillez Express Browser avec Touch ID, Face ID ou un code de déverrouillage du système.";
+"BrowserLockDescription" = "Déverrouillez UGC avec Touch ID, Face ID ou un code de déverrouillage du système.";
 
 /* Settings item for clearing browsing history */
 "BrowsingHistory" = "Historique de navigation";
@@ -263,13 +263,13 @@
 "callout.bottomBarCalloutDescription" = "Déplacez la barre d'adresse, les onglets, les favoris et d'autres outils vers le bas du navigateur.";
 
 /* Title for Bottom Bar Callout View */
-"callout.bottomBarCalloutTitle" = "Personnaliser la barre des onglets Express Browser";
+"callout.bottomBarCalloutTitle" = "Personnaliser la barre des onglets UGC";
 
 /* Description - Description used for main button in Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutButtonDescription" = "Définir Express Browser comme navigateur par défaut ?";
+"callout.defaultBrowserCalloutButtonDescription" = "Définir UGC comme navigateur par défaut ?";
 
 /* Subtitle - Description for Default Browser Full Screen Callout */
-"callout.defaultBrowserCalloutDescription" = "Lorsque Express Browser est défini comme navigateur par défaut, tous les liens sur lesquels vous appuyez s'ouvrent avec les protections de confidentialité d'Express Browser.";
+"callout.defaultBrowserCalloutDescription" = "Lorsque UGC est défini comme navigateur par défaut, tous les liens sur lesquels vous appuyez s'ouvrent avec les protections de confidentialité d'UGC.";
 
 /* Title for main button in Default Browser Full Screen Callout */
 "callout.defaultBrowserCalloutPrimaryButtonTitle" = "Définir par défaut";
@@ -596,25 +596,25 @@
 "defaultBrowserCallout.introOpenSettingsButtonText" = "Ouvrir les paramètres";
 
 /* Primary text on default browser popup screen */
-"defaultBrowserCallout.introPrimaryText" = "Ouvrez tous les liens avec Express Browser pour protéger votre vie privée";
+"defaultBrowserCallout.introPrimaryText" = "Ouvrez tous les liens avec UGC pour protéger votre vie privée";
 
 /* Secondary text on default browser popup. */
 "defaultBrowserCallout.introSecondaryText" = "Les boucliers bloquent les traqueurs et les publicités et vous permettent d'économiser vos données mobiles et de charger plus rapidement les pages que vous consultez.";
 
 /* Tertiary text on default browser popup screen */
-"defaultBrowserCallout.introTertiaryText" = "Ouvrez les réglages, rendez-vous dans Apps puis Apps par défaut, et sélectionnez Express Browser comme navigateur par défaut.";
+"defaultBrowserCallout.introTertiaryText" = "Ouvrez les réglages, rendez-vous dans Apps puis Apps par défaut, et sélectionnez UGC comme navigateur par défaut.";
 
 /* Notification body to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationBody" = "Définir Express Browser comme navigateur par défaut";
+"defaultBrowserCallout.notificationBody" = "Définir UGC comme navigateur par défaut";
 
 /* Notification title to promote setting Brave app as default browser */
-"defaultBrowserCallout.notificationTitle" = "Profitez de la protection Express Browser, sur chaque lien";
+"defaultBrowserCallout.notificationTitle" = "Profitez de la protection UGC, sur chaque lien";
 
 /* No comment provided by engineer. */
 "defaultBrowserCalloutCloseAccesabilityLabel" = "Fermer la légende du navigateur par défaut";
 
 /* Name for default Brave theme. */
-"defaultThemeName" = "Thème Express Browser par défaut";
+"defaultThemeName" = "Thème UGC par défaut";
 
 /* No comment provided by engineer. */
 "Delete" = "Supprimer";
@@ -719,7 +719,7 @@
 "ErrorPageReloadButtonTitle" = "Recharger";
 
 /* Additional warning text when clicking the Advanced button on error pages. %@ is a placeholder, do not localize it. Do not localize <br />. */
-"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ utilise habituellement le chiffrement pour protéger vos informations. Lorsque Express Browser a essayé de se connecter à %2$@ cette fois-ci, le site Web a renvoyé des identifiants inhabituels et incorrects. Cela peut se produire lorsqu'un pirate informatique prétend être %3$@ ou lorsqu'un écran de connexion au Wi-Fi a interrompu la connexion. Vos informations sont toujours en sécurité, car Express Browser a interrompu la connexion avant tout échange de données.<br />Vous ne pouvez pas consulter %4$@ pour l'instant, car le site Web utilise l'épinglage de certificats. Les erreurs de réseaux et les attaques sont généralement temporaires, et cette page sera donc certainement disponible plus tard.";
+"ErrorPagesAdvancedErrorPinningDetails" = "%1$@ utilise habituellement le chiffrement pour protéger vos informations. Lorsque UGC a essayé de se connecter à %2$@ cette fois-ci, le site Web a renvoyé des identifiants inhabituels et incorrects. Cela peut se produire lorsqu'un pirate informatique prétend être %3$@ ou lorsqu'un écran de connexion au Wi-Fi a interrompu la connexion. Vos informations sont toujours en sécurité, car UGC a interrompu la connexion avant tout échange de données.<br />Vous ne pouvez pas consulter %4$@ pour l'instant, car le site Web utilise l'épinglage de certificats. Les erreurs de réseaux et les attaques sont généralement temporaires, et cette page sera donc certainement disponible plus tard.";
 
 /* Additional warning text when clicking the Advanced button on error pages */
 "ErrorPagesAdvancedWarningDetails" = "Ce serveur n'a pas pu prouver qu'il s'agissait de %@ ; son certificat de sécurité n'est pas approuvé par le système d'exploitation de votre appareil. Cela peut être dû à une mauvaise configuration ou à un pirate qui tenterait d'intercepter votre connexion.";
@@ -770,13 +770,13 @@
 "expressPrivateNTP.notSavedForms" = "Les informations saisies dans formulaires";
 
 /* Introduces a bulleted list of data that private mode doesn't save. The text between <em> and </em> is highlighted. */
-"expressPrivateNTP.notSavedHeader" = "Express Browser <em>n'enregistrera pas</em> ce qui suit :";
+"expressPrivateNTP.notSavedHeader" = "UGC <em>n'enregistrera pas</em> ce qui suit :";
 
 /* Bullet point: data that private mode doesn't save. 'Browsing history' is the history of visited websites. */
 "expressPrivateNTP.notSavedHistory" = "Votre historique de navigation";
 
 /* Subtitle of the private new tab page, under its title. */
-"expressPrivateNTP.subtitle" = "Vous pouvez naviguer plus en privé, car les autres utilisateurs de cet appareil ne voient pas votre activité. Cela ne change pas comment les sites Web et les services qu'ils utilisent, y compris Express Browser, collectent les données. Les téléchargements et favoris sont enregistrés.";
+"expressPrivateNTP.subtitle" = "Vous pouvez naviguer plus en privé, car les autres utilisateurs de cet appareil ne voient pas votre activité. Cela ne change pas comment les sites Web et les services qu'ils utilisent, y compris UGC, collectent les données. Les téléchargements et favoris sont enregistrés.";
 
 /* Title of the private new tab page. Private mode hides your browsing from other people using the same device; it does not make you anonymous. */
 "expressPrivateNTP.title" = "Vous êtes passé en mode navigation Privée";
@@ -1220,7 +1220,7 @@
 "OBSearchEngineDetail" = "Sélectionnez votre moteur de recherche par défaut";
 
 /* Title for search engine onboarding screen */
-"OBSearchEngineTitle" = "Bienvenue dans Express Browser";
+"OBSearchEngineTitle" = "Bienvenue dans UGC";
 
 /* Detail text for shields onboarding screen */
 "OBShieldsDetail" = "Bloquez les traqueurs qui portent atteinte à votre vie privée afin de naviguer en toute confidentialité sur le Web";
@@ -1238,7 +1238,7 @@
 "onboarding.blockedAdsOnboardingBigTechInformationText" = "%1$@ et %2$lld autres publicités et traqueurs bloqués";
 
 /* The footnote indicating what Brave shields is blocking */
-"onboarding.blockedAdsOnboardingFootnoteText" = "Découvrez tout ce qu'Express Browser a bloqué sur chaque page, grâce aux boucliers.";
+"onboarding.blockedAdsOnboardingFootnoteText" = "Découvrez tout ce qu'UGC a bloqué sur chaque page, grâce aux boucliers.";
 
 /* The text describing user where they should press in order to open Shield panel */
 "onboarding.blockedAdsOnboardingInstructionsText" = "Toucher pour afficher les boucliers";
@@ -1271,7 +1271,7 @@
 "onboarding.omniboxOnboardingPopOverTitle" = "Saisissez un nom ou une URL de site Web";
 
 /* Title for Welcome Screen in Onboarding */
-"onboarding.welcomeScreenTitle" = "Bienvenue dans Express Browser";
+"onboarding.welcomeScreenTitle" = "Bienvenue dans UGC";
 
 /* Continue button to navigate to next onboarding screen. */
 "OnboardingContinueButton" = "Continuer";
@@ -1520,7 +1520,7 @@
 "PersistentPrivateBrowsing" = "Navigation privée permanente";
 
 /* Persistent private browsing alert message to existing users */
-"PersistentPrivateBrowsingAlertMessage" = "Permet à Express Browser de restaurer les onglets de navigation privée, même si vous fermez/rouvrez l'application";
+"PersistentPrivateBrowsingAlertMessage" = "Permet à UGC de restaurer les onglets de navigation privée, même si vous fermez/rouvrez l'application";
 
 /* Persistent private browsing alert title to existing users */
 "PersistentPrivateBrowsingAlertTitle" = "Restaurer les onglets de navigation privée";
@@ -1982,7 +1982,7 @@
 "privacyHub.notificationCalloutButtonText" = "Activer les notifications";
 
 /* Message of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
-"privacyHub.notificationMessage" = "Découvrez comment Express Browser vous a protégé pendant votre navigation cette semaine.";
+"privacyHub.notificationMessage" = "Découvrez comment UGC vous a protégé pendant votre navigation cette semaine.";
 
 /* Title of a notification we show to the user, on tapping it, the Privacy Hub screen will open. */
 "privacyHub.notificationTitle" = "Rapport de confidentialité hebdomadaire";
@@ -2072,10 +2072,10 @@
 "PrivateBrowsingOnlyWarning" = "Le mode Navigation privée uniquement fermera tous vos onglets actuels et vous déconnectera de tous les sites.";
 
 /* Private tab details */
-"PrivateTabBody" = "Même si votre activité dans les onglets de navigation privée n'est pas enregistrée dans Express Browser, ces derniers ne vous rendent pas anonymes sur Internet. Les sites que vous consultez dans un onglet de navigation privée ne s'affichent pas dans votre historique, et leurs cookies sont toujours supprimés lorsque vous fermez leur onglet (ils ne sont pas conservés dans Express Browser). Vos téléchargements sont toutefois conservés.\nLes onglets de navigation privée n'empêchent pas votre opérateur mobile (ou le propriétaire du réseau Wi-Fi ou du VPN que vous utilisez) de voir les sites que vous consultez, ni ces sites d'obtenir votre adresse IP publique.";
+"PrivateTabBody" = "Même si votre activité dans les onglets de navigation privée n'est pas enregistrée dans UGC, ces derniers ne vous rendent pas anonymes sur Internet. Les sites que vous consultez dans un onglet de navigation privée ne s'affichent pas dans votre historique, et leurs cookies sont toujours supprimés lorsque vous fermez leur onglet (ils ne sont pas conservés dans UGC). Vos téléchargements sont toutefois conservés.\nLes onglets de navigation privée n'empêchent pas votre opérateur mobile (ou le propriétaire du réseau Wi-Fi ou du VPN que vous utilisez) de voir les sites que vous consultez, ni ces sites d'obtenir votre adresse IP publique.";
 
 /* Private tab detail text */
-"PrivateTabDetails" = "L'utilisation des onglets de navigation privée change seulement les opérations qu'Express Browser peut effectuer sur votre appareil, mais pas le comportement des autres.\n\nLes sites obtiennent toujours votre adresse IP lorsque vous les consultez. Grâce à elle, ils peuvent souvent deviner votre position approximative (généralement votre ville). Parfois, cette localisation peut être déterminée de manière beaucoup plus précise. Les sites reçoivent toutes les informations que vous leur communiquez, comme les termes de recherche. Si vous vous connectez à un site, il saura que vous êtes le propriétaire de ce compte. Cependant, vous serez toujours déconnecté(e) lorsque vous fermerez les onglets de navigation privée, car Express Browser supprime le cookie qui vous permet de rester connecté(e).\n\nQuel que soit votre fournisseur d'accès Internet, celui-ci peut voir toutes vos activités sur le réseau. Il s'agit souvent de votre opérateur mobile. Si vous êtes connecté(e) à un réseau Wi-Fi, il s'agit du propriétaire du réseau, et si vous utilisez un VPN, il s'agit du fournisseur de ce VPN. Votre fournisseur d'accès Internet peut voir les sites que vous consultez lorsque vous les consultez. Si ces sites utilisent le protocole HTTPS, votre fournisseur n'aura aucune information concrète concernant vos activités sur ces sites. Cependant, si un site utilise seulement le protocole HTTP, alors votre fournisseur d'accès Internet peut tout voir : vos termes de recherche, les pages que vous avez consultées et les liens sur lesquels vous avez cliqué.\n\nSi un employeur gère votre appareil, il peut également voir votre activité. L'utilisation des onglets de navigation privée ne l'empêchera certainement pas de savoir quels sites vous consultez. De plus, une personne ayant accès à votre appareil a pu installer un logiciel qui surveille votre activité, et les onglets de navigation privée ne vous protégeront pas non plus.";
+"PrivateTabDetails" = "L'utilisation des onglets de navigation privée change seulement les opérations qu'UGC peut effectuer sur votre appareil, mais pas le comportement des autres.\n\nLes sites obtiennent toujours votre adresse IP lorsque vous les consultez. Grâce à elle, ils peuvent souvent deviner votre position approximative (généralement votre ville). Parfois, cette localisation peut être déterminée de manière beaucoup plus précise. Les sites reçoivent toutes les informations que vous leur communiquez, comme les termes de recherche. Si vous vous connectez à un site, il saura que vous êtes le propriétaire de ce compte. Cependant, vous serez toujours déconnecté(e) lorsque vous fermerez les onglets de navigation privée, car UGC supprime le cookie qui vous permet de rester connecté(e).\n\nQuel que soit votre fournisseur d'accès Internet, celui-ci peut voir toutes vos activités sur le réseau. Il s'agit souvent de votre opérateur mobile. Si vous êtes connecté(e) à un réseau Wi-Fi, il s'agit du propriétaire du réseau, et si vous utilisez un VPN, il s'agit du fournisseur de ce VPN. Votre fournisseur d'accès Internet peut voir les sites que vous consultez lorsque vous les consultez. Si ces sites utilisent le protocole HTTPS, votre fournisseur n'aura aucune information concrète concernant vos activités sur ces sites. Cependant, si un site utilise seulement le protocole HTTP, alors votre fournisseur d'accès Internet peut tout voir : vos termes de recherche, les pages que vous avez consultées et les liens sur lesquels vous avez cliqué.\n\nSi un employeur gère votre appareil, il peut également voir votre activité. L'utilisation des onglets de navigation privée ne l'empêchera certainement pas de savoir quels sites vous consultez. De plus, une personne ayant accès à votre appareil a pu installer un logiciel qui surveille votre activité, et les onglets de navigation privée ne vous protégeront pas non plus.";
 
 /* Private tab information link */
 "PrivateTabLink" = "En savoir plus sur les onglets de navigation privée.";
@@ -2087,7 +2087,7 @@
 "QuickSearchEngines" = "Moteurs de recherche";
 
 /* Open the App Store to rate Brave. */
-"RateBrave" = "Noter Express Browser";
+"RateBrave" = "Noter UGC";
 
 /* Accessibility label for button increasing font size in display settings of reader mode */
 "ReaderModeBiggerFontButtonAccessibilityLabel" = "Augmenter la taille du texte";
@@ -2276,10 +2276,10 @@
 "RestoreTabNegativeButtonTitle" = "Non";
 
 /* Restore Tabs Prompt Description */
-"RestoreTabOnCrashAlertMessage" = "Malheureusement, Express Browser a planté ou ne s'est pas fermé correctement.\nRestaurer vos onglets ?";
+"RestoreTabOnCrashAlertMessage" = "Malheureusement, UGC a planté ou ne s'est pas fermé correctement.\nRestaurer vos onglets ?";
 
 /* Restore Tabs Prompt Title */
-"RestoreTabOnCrashAlertTitle" = "Express Browser s'est fermé de manière inattendue.";
+"RestoreTabOnCrashAlertTitle" = "UGC s'est fermé de manière inattendue.";
 
 /* Body for Brave Talk rewards opt-in screen */
 "rewards.braveTalkRewardsOptInBody" = "Avec le programme de récompenses Brave, vous visionnez des publicités respectueuses de la vie privée grâce au réseau Brave Ads. Pas de traqueur. Pas de ralentissement. Et vos données restent en sécurité.";
@@ -2606,7 +2606,7 @@
 "searchSuggestionsSubtitle" = "Voulez-vous activer les suggestions de recherche ?";
 
 /* Title of an action that allows user to perform a one-click web search for selected text */
-"SearchWithBrave" = "Rechercher avec Express Browser";
+"SearchWithBrave" = "Rechercher avec UGC";
 
 /* Settings security section title */
 "Security" = "Sécurité";
@@ -2615,16 +2615,16 @@
 "sendButtonTitle" = "Envoyer";
 
 /* Message displayed in the crash dialog above the buttons used to select when sending reports */
-"SendCrashReportAlertMessage" = "Envoyer un rapport d'incident afin qu'Express Browser puisse résoudre le problème ?";
+"SendCrashReportAlertMessage" = "Envoyer un rapport d'incident afin qu'UGC puisse résoudre le problème ?";
 
 /* Title for prompt displayed to user after the app crashes */
-"SendCrashReportAlertTitle" = "Oups, Express Browser a planté.";
+"SendCrashReportAlertTitle" = "Oups, UGC a planté.";
 
 /* Used as a button label for crash dialog prompt */
 "SendReportButtonTitle" = "Envoyer le rapport";
 
 /* No comment provided by engineer. */
-"setDefaultBrowserCalloutTitle" = "Express Browser peut maintenant être défini comme votre navigateur par défaut dans iOS. Appuyez ici pour ouvrir les paramètres.";
+"setDefaultBrowserCalloutTitle" = "UGC peut maintenant être défini comme votre navigateur par défaut dans iOS. Appuyez ici pour ouvrir les paramètres.";
 
 /* Settings item to set the Brave as a default browser on the iOS device. */
 "setDefaultBrowserSettingsCell" = "Définir comme navigateur par défaut";
@@ -2648,7 +2648,7 @@
 "settings.autocloseTabsSetting" = "Fermer les onglets";
 
 /* Description of autoclose tabs feature. */
-"settings.autocloseTabsSettingFooter" = "Autorisez Express Browser à fermer automatiquement les onglets qui n’ont pas été consultés récemment.";
+"settings.autocloseTabsSettingFooter" = "Autorisez UGC à fermer automatiquement les onglets qui n’ont pas été consultés récemment.";
 
 /* Label for the navigation link to quality settings view */
 "settings.highestQualityPlayback" = "Haute définition";
@@ -2663,7 +2663,7 @@
 "settings.media.rootSetting" = "Médias";
 
 /* A toggle label which lets the user always open YouTube urls in Brave */
-"settings.openYouTubeInBrave" = "Ouvrir les liens YouTube dans Express Browser";
+"settings.openYouTubeInBrave" = "Ouvrir les liens YouTube dans UGC";
 
 /* No comment provided by engineer. */
 "settings.privacy.screenTimeSetting" = "Activer le temps d'écran";
@@ -2759,7 +2759,7 @@
 "ShieldsDefaultsFooter" = "Réglages par défaut des boucliers pour les nouveaux sites. La modification de ces paramètres n'affectera pas les réglages que vous avez définis pour un site en particulier.";
 
 /* No comment provided by engineer. */
-"ShieldsDownDisclaimer" = "Vous naviguez sur ce site sans protection de confidentialité d'Express Browser. Ne fonctionne-t-il pas correctement lorsque les boucliers sont activés ?";
+"ShieldsDownDisclaimer" = "Vous naviguez sur ce site sans protection de confidentialité d'UGC. Ne fonctionne-t-il pas correctement lorsque les boucliers sont activés ?";
 
 /* shields overview message */
 "ShieldsOverview" = "Les boucliers vous permettent de contrôler le blocage des publicités et des traqueurs pour chaque site que vous consultez. Si vous souhaitez voir les publicités sur un site en particulier, vous pouvez les activer ici.";
@@ -2786,7 +2786,7 @@
 "shortcuts.activityTypeClearHistorySuggestedPhrase" = "Effacer l'historique de navigation";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeClearHistoryTitle" = "Effacer l'historique de navigation Express Browser";
+"shortcuts.activityTypeClearHistoryTitle" = "Effacer l'historique de navigation UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeEnableVPNDescription" = "Ouvrir le navigateur dans un nouvel onglet et activer le VPN";
@@ -2795,7 +2795,7 @@
 "shortcuts.activityTypeEnableVPNSuggestedPhrase" = "Activer le VPN";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeEnableVPNTitle" = "Ouvrir le navigateur Express Browser et activer le VPN";
+"shortcuts.activityTypeEnableVPNTitle" = "Ouvrir le navigateur UGC et activer le VPN";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeNewPrivateTabSuggestedPhrase" = "Ouvrir un nouvel onglet de navigation privée";
@@ -2816,7 +2816,7 @@
 "shortcuts.activityTypeOpenBookmarksSuggestedPhrase" = "Ouvrir les favoris";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenBookmarksTitle" = "Ouvrir les favoris du navigateur Express Browser";
+"shortcuts.activityTypeOpenBookmarksTitle" = "Ouvrir les favoris du navigateur UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenBraveNewsTitle" = "Ouvrir les actualités Brave";
@@ -2831,7 +2831,7 @@
 "shortcuts.activityTypeOpenHistoryListSuggestedPhrase" = "Ouvrir l'historique du navigateur";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeOpenHistoryListTitle" = "Ouvrir l'historique du navigateur Express Browser";
+"shortcuts.activityTypeOpenHistoryListTitle" = "Ouvrir l'historique du navigateur UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.activityTypeOpenPlaylistDescription" = "Commencer à lire vos vidéos dans la playlist";
@@ -2852,7 +2852,7 @@
 "shortcuts.activityTypeOpenSyncedTabsTitle" = "Ouvrir les onglets issus d'autres appareils";
 
 /* No comment provided by engineer. */
-"shortcuts.activityTypeTabDescription" = "Commencer à chercher sur le Web en toute sécurité avec Express Browser";
+"shortcuts.activityTypeTabDescription" = "Commencer à chercher sur le Web en toute sécurité avec UGC";
 
 /* No comment provided by engineer. */
 "shortcuts.customIntentOpenBookmarkSuggestedPhrase" = "Ouvrir le favori";
@@ -2864,7 +2864,7 @@
 "shortcuts.customIntentOpenWebsiteSuggestedPhrase" = "Ouvrir le site";
 
 /* Description for opening Brave Settings for altering Siri shortcut. */
-"shortcuts.shortcutOpenApplicationSettingsDescription" = "Cette option ouvrira les paramètres d'Express Browser. Pour modifier les paramètres Siri, sélectionnez « Siri et recherche ».";
+"shortcuts.shortcutOpenApplicationSettingsDescription" = "Cette option ouvrira les paramètres d'UGC. Pour modifier les paramètres Siri, sélectionnez « Siri et recherche ».";
 
 /* Button title that open application settings */
 "shortcuts.shortcutOpenApplicationSettingsTitle" = "Ouvrir les paramètres";
@@ -2960,10 +2960,10 @@
 "SiteShieldSettings" = "Boucliers";
 
 /* Title used when in warning pop-over when domain specific data save appears */
-"socialSharing.domainSpecificDataSavedTitle" = "Chaque jour, j'économise des données en naviguant sur le Web avec Express Browser.";
+"socialSharing.domainSpecificDataSavedTitle" = "Chaque jour, j'économise des données en naviguant sur le Web avec UGC.";
 
 /* Text used for social sharing together with Brave Shield values */
-"socialSharing.shareDescriptionTitle" = "Chaque jour, j'économise des données en naviguant sur le Web avec Express Browser.";
+"socialSharing.shareDescriptionTitle" = "Chaque jour, j'économise des données en naviguant sur le Web avec UGC.";
 
 /* Open search section of settings */
 "StandardTabSearch" = "Onglet standard";
@@ -3389,7 +3389,7 @@
 "themeQRCodeShareButton" = "Partager…";
 
 /* Title for QR popup encouraging users to share the code with their friends. */
-"themeQRCodeShareTitle" = "Partagez Express Browser avec vos amis !";
+"themeQRCodeShareTitle" = "Partagez UGC avec vos amis !";
 
 /* Selection to automatically color/style the user interface. */
 "ThemesAutomaticOption" = "Automatique";
@@ -3542,19 +3542,19 @@
 "today.promoted" = "Promu";
 
 /* Title for long press action sheet list which has item for rate / hide */
-"today.rateBraveCardActionSheetTitle" = "Noter Express Browser dans l'App Store";
+"today.rateBraveCardActionSheetTitle" = "Noter UGC dans l'App Store";
 
 /* Title for long press action that will hide Brave Rate Card */
 "today.rateBraveCardHideActionTitle" = "Masquer";
 
 /* Button title / Title for long press action that will perform an action which open AppStore Rate screen */
-"today.rateBraveCardRateActionTitle" = "Noter Express Browser";
+"today.rateBraveCardRateActionTitle" = "Noter UGC";
 
 /* Subtitle shown on the Rate Brave Card */
 "today.rateBraveCardSubtitle" = "Dites-nous ce que vous pensez !";
 
 /* Title shown on the Rate Brave Card */
-"today.rateBraveCardTitle" = "Vous appréciez Express Browser ?";
+"today.rateBraveCardTitle" = "Vous appréciez UGC ?";
 
 /* No comment provided by engineer. */
 "today.refresh" = "Actualiser";
@@ -3635,13 +3635,13 @@
 "ViewOn" = "Afficher sur %@";
 
 /* Explanation for warning alert why the microphone access required. */
-"voice.search.microphone.description.required" = "Veuillez autoriser l'accès au microphone dans les paramètres du système iOS pour qu'Express Browser puisse utiliser la recherche vocale anonyme.";
+"voice.search.microphone.description.required" = "Veuillez autoriser l'accès au microphone dans les paramètres du système iOS pour qu'UGC puisse utiliser la recherche vocale anonyme.";
 
 /* Title for warning alert microphone access is required. */
 "voice.search.microphone.title.required" = "Accès au microphone requis";
 
 /* Disclaimer for screen to search using voice. */
-"voice.search.screen.disclaimer" = "Express Browser n'enregistre pas et ne partage pas vos recherches vocales.";
+"voice.search.screen.disclaimer" = "UGC n'enregistre pas et ne partage pas vos recherches vocales.";
 
 /* The date your wallet was created */
 "WalletCreationDate" = "Date de création du portefeuille";

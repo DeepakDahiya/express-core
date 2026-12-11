@@ -5,12 +5,12 @@
       "scale" : "1x"
     },
     {
-      "filename" : "express-glyph@2x.png",
+      "filename" : "ugc-glyph@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "express-glyph@3x.png",
+      "filename" : "ugc-glyph@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

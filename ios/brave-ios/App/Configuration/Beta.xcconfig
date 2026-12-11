@@ -6,7 +6,7 @@
 
 #include "Base.xcconfig"
 
-MOZ_BUNDLE_DISPLAY_NAME = Express Beta
+MOZ_BUNDLE_DISPLAY_NAME = UGC Beta
 
 BRAVE_URL_SCHEME = express-beta
 

@@ -119,8 +119,8 @@ private struct LockScreenFavoriteView: View {
         .widgetLabel(fav.title ?? "")
         .widgetURL(fav.url)
       } else {
-        // Express Browser's glyph (the logo's speech bubble and globe) in place of Brave's lion.
-        Image("express-glyph")
+        // UGC's popcorn-bucket silhouette (as on Android's themed icon) in place of Brave's lion.
+        Image("ugc-glyph")
           .renderingMode(.template)
           .resizable()
           .scaledToFit()

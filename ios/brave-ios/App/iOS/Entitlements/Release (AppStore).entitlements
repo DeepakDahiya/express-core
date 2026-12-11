@@ -6,6 +6,8 @@
 	<string>production</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:www.getugc.app</string>
+		<string>applinks:getugc.app</string>
 		<string>applinks:browser.express</string>
 		<string>applinks:www.browser.express</string>
 	</array>
