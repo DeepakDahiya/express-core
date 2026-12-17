@@ -3469,6 +3469,8 @@ public abstract class BraveActivity extends ChromeActivity
 
             bottomSheetDialog.show(getSupportFragmentManager(), FRAGMENT_TAG);
             mBottomSheetCommentsDialog = bottomSheetDialog;
+            // Start the one request for this open while the fragment transaction is still queued.
+            bottomSheetDialog.startPostLoad(getAccessToken());
 
         } catch (Exception e) {
         }

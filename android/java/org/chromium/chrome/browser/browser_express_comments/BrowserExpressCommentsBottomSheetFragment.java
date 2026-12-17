@@ -54,6 +54,7 @@ import org.chromium.base.Log;
 import org.chromium.chrome.R;
 import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.browser.app.BraveActivity;
+import org.chromium.chrome.browser.browser_express_comments.BrowserExpressGetCommentsUtil.GetCommentsWorkerTask;
 import org.chromium.chrome.browser.ntp.FeedEvents;
 import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.chrome.browser.ntp.FeedSlot;
@@ -137,6 +138,7 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     private String mCommentsFor;
     private String mPostId;
+    private @Nullable GetCommentsWorkerTask mOpeningRequest;
     private String mVideoId;
     private String mPostAvatarString;
     private String mPostVideoUrl;
@@ -795,6 +797,10 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
 
     @Override
     public void onDestroyView() {
+        if (mOpeningRequest != null) {
+            mOpeningRequest.cancel(false);
+            mOpeningRequest = null;
+        }
         if (mPageInsetCallbacks != null) {
             getChildFragmentManager().unregisterFragmentLifecycleCallbacks(mPageInsetCallbacks);
             mPageInsetCallbacks = null;
@@ -2000,6 +2006,30 @@ public class BrowserExpressCommentsBottomSheetFragment extends BottomSheetDialog
     void noteStreamPosition(int seen, int total) {
         mStreamTotal = total;
         if (seen > mStreamSeen) mStreamSeen = seen;
+    }
+
+    /** Called just after show(). This request belongs only to this sheet and is consumed once. */
+    public void startPostLoad(@Nullable String accessToken) {
+        Bundle args = getArguments();
+        if (args == null || !"post".equals(args.getString(COMMENTS_FOR))) return;
+        String postId = args.getString(POST_ID);
+        if (postId == null || postId.isEmpty() || mOpeningRequest != null) return;
+        mOpeningRequest = CommentReelFragment.startPostRequest(
+                postId, accessToken, getLastOpenedRepliesForCommentId() == null);
+    }
+
+    @Nullable GetCommentsWorkerTask takeOpeningRequest(String postId) {
+        if (postId == null || !postId.equals(mPostId)) return null;
+        GetCommentsWorkerTask request = mOpeningRequest;
+        mOpeningRequest = null;
+        return request;
+    }
+
+    /** The post viewer explicitly resumes this sheet when a swipe reveals its comments. */
+    boolean isPostVideoViewerOpen() {
+        return mPostVideoViewerArgs != null
+                && GlobalVideoPlaybackManager.getInstance().isHeld()
+                && getChildFragmentManager().findFragmentByTag(PostVideoViewerFragment.TAG) != null;
     }
 
     /** Whether the comments are on a feed post (rather than a web page or video). */

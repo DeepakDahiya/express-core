@@ -55,14 +55,7 @@
                 android:id="@+id/skeleton_shimmer"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/browser_express_feed_background">
-
-                <LinearLayout
-                    android:id="@+id/shimmer_items"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical" />
-            </org.chromium.chrome.browser.app.shimmer.ShimmerFrameLayout>
+                android:background="@color/browser_express_feed_background" />
 
             <LinearLayout
                 android:id="@+id/empty_container"

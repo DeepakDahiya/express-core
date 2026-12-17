@@ -179,6 +179,7 @@ public class MediaViewerFragment extends DialogFragment {
                     new ExoPlayer.Builder(getContext())
                             .setMediaSourceFactory(
                                     CommentMediaCache.mediaSourceFactory(getContext()))
+                            .setLoadControl(CommentMediaCache.newFastStartLoadControl())
                             .build();
             mPlayerView.setPlayer(mPlayer);
 
@@ -186,7 +187,7 @@ public class MediaViewerFragment extends DialogFragment {
             mPlayer.setMediaItem(mediaItem);
             mPlayer.setPlayWhenReady(mPlayWhenReady);
             mPlayer.seekTo(mCurrentWindow, mPlaybackPosition);
-            mPlayer.prepare();
+            CommentMediaCache.prepareVideo(mPlayer, "CommentViewer");
         }
     }
 

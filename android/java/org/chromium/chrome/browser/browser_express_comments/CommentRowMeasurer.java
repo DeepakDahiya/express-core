@@ -48,6 +48,19 @@ public class CommentRowMeasurer implements CommentSlidePacker.Measurer {
     /** The card's own width: the page's less the margins that inset it from the edges. */
     private final int mCardWidthPx;
 
+    /** A stream of full-page reels needs no card layout. Inflate only for the first inline row. */
+    static CommentSlidePacker.Measurer lazy(Context context, int width) {
+        return new CommentSlidePacker.Measurer() {
+            private CommentRowMeasurer mRows;
+
+            @Override
+            public CommentSlide.Item measure(Comment comment) {
+                if (mRows == null) mRows = new CommentRowMeasurer(context, width);
+                return mRows.measure(comment);
+            }
+        };
+    }
+
     /**
      * @param rowWidthPx width the row will be laid out at — the page's content width.
      */

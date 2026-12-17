@@ -1520,7 +1520,10 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
          */
         private void applyReelResizeMode(int width, int height) {
             if (width <= 0 || height <= 0) return;
-            commentVideo.setResizeMode(width / (float) height <= REEL_CROP_MAX_RATIO
+            boolean crop = width / (float) height <= REEL_CROP_MAX_RATIO;
+            commentImage.setScaleType(
+                    crop ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
+            commentVideo.setResizeMode(crop
                             ? androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                             : androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
         }
@@ -1630,12 +1633,25 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
             commentVideo.setPlayer(player);
             commentVideo.setUseController(false);
             player.setRepeatMode(Player.REPEAT_MODE_ALL);
+            if (mIsReelMode && mBoundComment != null
+                    && CommentVideoFrames.loadPoster(commentImage, mBoundComment, true)) {
+                commentImage.setVisibility(View.VISIBLE);
+            }
 
             // The player learns the video's size as soon as it prepares the stream — usually
             // before, and more reliably than, the metadata probe in CommentVideoDimensions.
             // Reporting it there is what promotes a portrait video playing as an inline card
             // onto its own reel page without waiting for that probe.
+            final ExoPlayer boundPlayer = player;
             player.addListener(new Player.Listener() {
+                @Override
+                public void onRenderedFirstFrame() {
+                    if (player != boundPlayer || !mIsReelMode
+                            || commentImage.getVisibility() != View.VISIBLE) return;
+                    commentImage.setVisibility(View.GONE);
+                    Glide.with(commentImage).clear(commentImage);
+                }
+
                 @Override
                 public void onVideoSizeChanged(@NonNull androidx.media3.common.VideoSize size) {
                     // A quarter turn the decoder left unapplied is drawn rotated: use the shape
@@ -1739,7 +1755,7 @@ public class CommentListAdapter extends RecyclerView.Adapter<CommentListAdapter.
         private void preparePlayer() {
             if (player == null || mPlayerPrepared) return;
             mPlayerPrepared = true;
-            player.prepare();
+            CommentMediaCache.prepareVideo(player, mIsReelMode ? "Reel" : "CommentVideo");
         }
 
         public void onViewRecycled() {

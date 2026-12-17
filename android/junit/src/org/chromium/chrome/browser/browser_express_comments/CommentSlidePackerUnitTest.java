@@ -104,6 +104,36 @@ public class CommentSlidePackerUnitTest {
 
     @Test
     @SmallTest
+    public void portraitReelsNeverMeasureAnInlineLayout() {
+        CommentSlidePacker packer = new CommentSlidePacker(c -> {
+            throw new AssertionError("Unexpected card measurement");
+        }, VIEWPORT, 1200, 4, 10);
+        Comment first = portraitVideo("one");
+        List<CommentSlide> slides = packer.pack(Arrays.asList(first, portraitVideo("two")));
+        assertEquals(2, slides.size());
+        assertEquals(1200, slides.get(0).getHeightPx());
+        assertSame(first, slides.get(0).getReelComment());
+        assertEquals(first.getPagerDisplayContent(), slides.get(0).getItem(0).getDisplayText());
+    }
+
+    @Test
+    @SmallTest
+    public void lookaheadMeasuresEachInlineRowOncePerPack() {
+        List<String> measured = new ArrayList<>();
+        CommentSlidePacker packer = new CommentSlidePacker(c -> {
+            measured.add(c.getId());
+            return new CommentSlide.Item(c, c.getContent(), false, 600);
+        }, VIEWPORT);
+        List<Comment> stream = Arrays.asList(text("a"), portraitVideo("r"), text("b"), text("c"));
+        assertEquals(4, packer.pack(stream).size());
+        assertEquals(Arrays.asList("a", "b", "c"), measured);
+        measured.clear();
+        packer.pack(stream);
+        assertEquals(Arrays.asList("a", "b", "c"), measured);
+    }
+
+    @Test
+    @SmallTest
     public void imageCommentPacksInlineWithText() {
         List<CommentSlide> slides =
                 packer(VIEWPORT).pack(Arrays.asList(text("a"), image("i"), text("b")));

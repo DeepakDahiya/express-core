@@ -20,6 +20,7 @@ if (is_android) {
       "brave_junit_tests_org.chromium.chrome.browser.browser_express_comments") {
     sources = [
       "src/org/chromium/chrome/browser/browser_express_comments/AudioCommentUnitTest.java",
+      "src/org/chromium/chrome/browser/browser_express_comments/BrowserExpressGetCommentsUtilUnitTest.java",
       "src/org/chromium/chrome/browser/browser_express_comments/CommentSlidePackerUnitTest.java",
     ]
 

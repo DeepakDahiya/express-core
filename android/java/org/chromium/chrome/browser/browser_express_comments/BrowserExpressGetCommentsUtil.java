@@ -1,4 +1,3 @@
-   
 /* Copyright (c) 2020 The Brave Authors. All rights reserved.
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
@@ -6,45 +5,34 @@
 
 package org.chromium.chrome.browser.browser_express_comments;
 
-import android.content.Context;
-import android.os.Build;
+import android.os.Trace;
 
-import org.json.JSONException;
-import org.json.JSONObject;
 import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
-import android.net.Uri;
-import java.util.List;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-import java.util.ArrayList;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-import org.chromium.base.ContextUtils;
 import org.chromium.base.Log;
 import org.chromium.base.ThreadUtils;
-import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.base.task.AsyncTask;
-import org.chromium.chrome.browser.about_settings.AboutChromeSettings;
-import org.chromium.chrome.browser.about_settings.AboutSettingsBridge;
-import org.chromium.chrome.browser.ntp_background_images.NTPBackgroundImagesBridge;
-import org.chromium.chrome.browser.profiles.Profile;
+import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.net.ChromiumNetworkAdapter;
 import org.chromium.net.NetworkTrafficAnnotationTag;
-
-import org.chromium.chrome.browser.app.BraveActivity;
-import org.chromium.chrome.browser.browser_express_generate_username.BrowserExpressGenerateUsernameBottomSheetFragment;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
 import java.net.URL;
-import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 public class BrowserExpressGetCommentsUtil {
     private static final String TAG = "Get_Comments_Browser_Express";
@@ -53,6 +41,9 @@ public class BrowserExpressGetCommentsUtil {
     public interface GetCommentsCallback {
         void getCommentsSuccessful(List<Comment> comments, Comment parentComment, Comment grandParentComment);
         void getCommentsFailed(String error);
+
+        /** Optional first rows. Success still delivers the complete, ordered page once. */
+        default void onOpeningComments(List<Comment> rows, int pageSize) {}
 
         /**
          * Just before {@link #getCommentsSuccessful}: the post's or page's totals as the server
@@ -75,7 +66,11 @@ public class BrowserExpressGetCommentsUtil {
     }
 
     public static class GetCommentsWorkerTask extends AsyncTask<Void> {
-        private GetCommentsCallback mCallback;
+        private @Nullable GetCommentsCallback mCallback;
+        private boolean mCompleted;
+        private boolean mProgressive;
+        private boolean mOpeningDelivered;
+        private @Nullable Consumer<GetCommentsCallback> mPendingOpening;
         private Boolean getCommentsStatus;
         private String mErrorMessage;
         private String mUrl;
@@ -91,7 +86,7 @@ public class BrowserExpressGetCommentsUtil {
         private int mTotalEmotes = -1;
         private @Nullable String mHashtag;
 
-        public GetCommentsWorkerTask(String url, String commentId, String postId, int page, int perPage, String accessToken, GetCommentsCallback callback) {
+        public GetCommentsWorkerTask(String url, String commentId, String postId, int page, int perPage, String accessToken, @Nullable GetCommentsCallback callback) {
             mCallback = callback;
             getCommentsStatus = false;
             mErrorMessage = "";
@@ -132,21 +127,67 @@ public class BrowserExpressGetCommentsUtil {
             mErrorMessage = error;
         }
 
+        /** A normal stream open can display the first rows before the whole page arrives. */
+        GetCommentsWorkerTask progressive() {
+            mProgressive = true;
+            return this;
+        }
+
         @Override
         protected Void doInBackground() {
-            sendGetCommentsRequest(this, mUrl, mCommentId, mPostId, mPage, mPerPage, mAccessToken);
+            try {
+                if (sendGetCommentsRequest(this, mProgressive) && !isCancelled()) {
+                    // A truncated stream gets one retry as a conventional JSON page.
+                    sendGetCommentsRequest(this, false);
+                }
+            } finally {
+                mAccessToken = null;
+            }
             return null;
+        }
+
+        void offerOpening(Consumer<GetCommentsCallback> opening) {
+            assert ThreadUtils.runningOnUiThread();
+            if (isCancelled() || mCompleted || mOpeningDelivered) return;
+            mPendingOpening = opening;
+            deliverOpening();
+        }
+
+        private void deliverOpening() {
+            if (mPendingOpening == null || mCallback == null || isCancelled()) return;
+            Consumer<GetCommentsCallback> opening = mPendingOpening;
+            mPendingOpening = null;
+            mOpeningDelivered = true;
+            opening.accept(mCallback);
+        }
+
+        /** A tap can start the request before the pager exists. Both handoffs run on the UI thread. */
+        void deliverTo(GetCommentsCallback callback) {
+            assert ThreadUtils.runningOnUiThread();
+            mCallback = callback;
+            if (mCompleted) deliverResult();
+            else deliverOpening();
         }
 
         @Override
         protected void onPostExecute(Void result) {
             assert ThreadUtils.runningOnUiThread();
-            if (isCancelled()) return;
-            if(getCommentsStatus){
-                mCallback.getCommentsTotals(mTotalComments, mTotalEmotes, mHashtag);
-                mCallback.getCommentsSuccessful(mComments, mParentComment, mGrandParentComment);
-            }else{
-                mCallback.getCommentsFailed(mErrorMessage);
+            mCompleted = true;
+            mPendingOpening = null;
+            deliverResult();
+        }
+
+        private void deliverResult() {
+            GetCommentsCallback callback = mCallback;
+            if (callback == null || isCancelled()) return;
+            mCallback = null;
+            if (getCommentsStatus) {
+                if (!mOpeningDelivered) {
+                    callback.getCommentsTotals(mTotalComments, mTotalEmotes, mHashtag);
+                }
+                callback.getCommentsSuccessful(mComments, mParentComment, mGrandParentComment);
+            } else {
+                callback.getCommentsFailed(mErrorMessage);
             }
         }
     }
@@ -192,8 +233,7 @@ public class BrowserExpressGetCommentsUtil {
             c.setMediaGifUrl(mediaGifUrl);
             c.setMediaAudioUrl(mediaAudioUrl);
             c.setMediaDurationMs(mediaDurationMs);
-            // The API does not send these today; when it starts to, the client-side probe in
-            // CommentVideoDimensions becomes a fallback rather than the source of truth.
+            // CommentVideoDimensions only needs to probe older rows with missing sizes.
             c.setMediaWidth(obj.optInt("mediaWidth", 0));
             c.setMediaHeight(obj.optInt("mediaHeight", 0));
             c.readExtras(obj);
@@ -209,102 +249,153 @@ public class BrowserExpressGetCommentsUtil {
         }
     }
 
-    private static void sendGetCommentsRequest(GetCommentsWorkerTask task, String pageUrl, String commentId, String postId, int page, int perPage, String accessToken) {
-        StringBuilder sb = new StringBuilder();
-        HttpURLConnection urlConnection = null;
-        try {
-            String searchQuery = "";
-            if(commentId != null && !commentId.equals("")){
-                searchQuery =  "?commentId=" + commentId;
-            }else if(postId != null && !postId.equals("")){
-                searchQuery =  "?postId=" + postId;
-            }else{
-                try {
-                    String encodedUrl = URLEncoder.encode(pageUrl, "UTF-8");
-                    searchQuery =  "?url=" + encodedUrl;
-                } catch (UnsupportedEncodingException e) {
-                }
-            }
-            String countryCode = Locale.getDefault().getCountry();
-            searchQuery = searchQuery + "&page=" + Integer.toString(page) + "&per_page=" + Integer.toString(perPage) + "&country=" + countryCode;
-
-            URL url = new URL(GET_COMMENTS_URL + searchQuery);
-            urlConnection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
-                    url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
-            urlConnection.setRequestMethod("GET");
-            urlConnection.setUseCaches(false);
-            if(accessToken != null && !accessToken.equals("")){
-                urlConnection.setRequestProperty ("Authorization", accessToken);
-            }
-            urlConnection.setRequestProperty("Content-Type", "application/json");
-            FeedSession.applyHeaders(urlConnection);
-            urlConnection.connect();
-
-            int HttpResult = urlConnection.getResponseCode();
-            if (HttpResult == HttpURLConnection.HTTP_OK) {
-                BufferedReader br = new BufferedReader(new InputStreamReader(
-                        urlConnection.getInputStream(), StandardCharsets.UTF_8.name()));
-                String line = null;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line + "\n");
-                }
-                JSONObject responseObject = new JSONObject(sb.toString());
-                if(responseObject.getBoolean("success")){
-                    task.setGetCommentsSuccessStatus(true);
-                    JSONArray commentsArray = responseObject.getJSONArray("comments");
-                    if (!responseObject.isNull("grandParentComment")) {
-                        Comment gp = parseCommentSafe(responseObject.getJSONObject("grandParentComment"));
-                        if (gp != null) task.setGrandParentComment(gp);
-                    }
-
-                    if (!responseObject.isNull("parentComment")) {
-                        Comment p = parseCommentSafe(responseObject.getJSONObject("parentComment"));
-                        if (p != null) task.setParentComment(p);
-                    }
-
-                    // A story's takes carry the response they came in and their place in the
-                    // story's whole list, which the take events send back (feed-events.md).
-                    boolean takes = postId != null && !postId.isEmpty()
-                            && (commentId == null || commentId.isEmpty());
-                    String requestId = responseObject.isNull("requestId")
-                            ? null
-                            : responseObject.optString("requestId", null);
-                    int firstPosition = Math.max(0, page - 1) * perPage;
-                    List<Comment> comments = new ArrayList<Comment>();
-                    for (int i = 0; i < commentsArray.length(); i++) {
-                        Comment c = parseCommentSafe(commentsArray.getJSONObject(i));
-                        if (c == null) continue;
-                        if (takes && requestId != null) c.setServedIn(requestId, firstPosition + i);
-                        comments.add(c);
-                    }
-
-                    task.setComments(comments);
-
-                    // A post's totals come as postReactions (newer servers), a page's as
-                    // pageReactions; both are {reactions, reactionCount}.
-                    JSONObject reactions = responseObject.optJSONObject("postReactions");
-                    if (reactions == null) reactions = responseObject.optJSONObject("pageReactions");
-                    task.setTotals(responseObject.optInt("commentCount", -1),
-                            reactions != null ? reactions.optInt("reactionCount", -1) : -1,
-                            hashtagOf(responseObject, "postHashtag"));
-                }else{
-                    task.setGetCommentsSuccessStatus(false);
-                    task.setErrorMessage(responseObject.getString("error"));
-                }
-                br.close();
-            } else {
-                Log.e(TAG, urlConnection.getResponseMessage());
-            }
-        } catch (MalformedURLException e) {
-            Log.e(TAG, e.getMessage());
-        } catch (IOException e) {
-            Log.e(TAG, e.getMessage());
-        } catch (JSONException e) {
-            Log.e(TAG, e.getMessage());
-        } catch (Exception e) {
-            Log.e(TAG, e.getMessage());
-        } finally {
-            if (urlConnection != null) urlConnection.disconnect();
+    private static List<Comment> parseRows(JSONArray rows, @Nullable String requestId, int start) {
+        List<Comment> comments = new ArrayList<>(rows.length());
+        for (int i = 0; i < rows.length(); i++) {
+            Comment comment = parseCommentSafe(rows.optJSONObject(i));
+            if (comment == null) continue;
+            if (requestId != null) comment.setServedIn(requestId, start + i);
+            comments.add(comment);
         }
+        return comments;
+    }
+
+    /** A fallback page can repeat, omit, or reorder rows the reader has already acted on. */
+    static List<Comment> unseenRows(List<Comment> page, List<Comment> opening, List<Comment> current) {
+        HashSet<String> known = new HashSet<>();
+        for (Comment row : opening) known.add(row.getId());
+        for (Comment row : current) known.add(row.getId());
+        List<Comment> more = new ArrayList<>();
+        for (Comment row : page) {
+            if (known.add(row.getId())) more.add(row);
+        }
+        return more;
+    }
+
+    /** One ranked page. The offsets are server positions even if a malformed row was skipped. */
+    static void readPage(GetCommentsWorkerTask task, JSONObject first,
+            @Nullable BufferedReader continuation) throws JSONException, IOException {
+        if (!first.getBoolean("success")) {
+            task.setErrorMessage(first.optString("error", "Could not load comments"));
+            return;
+        }
+        boolean takes = task.mPostId != null && !task.mPostId.isEmpty()
+                && (task.mCommentId == null || task.mCommentId.isEmpty());
+        String requestId = first.isNull("requestId") ? null : first.optString("requestId", null);
+        int start = Math.max(0, task.mPage - 1) * task.mPerPage;
+        JSONArray rows = first.getJSONArray("comments");
+        List<Comment> comments = parseRows(rows, takes ? requestId : null, start);
+        JSONObject reactions = first.optJSONObject("postReactions");
+        if (reactions == null) reactions = first.optJSONObject("pageReactions");
+        int count = first.optInt("commentCount", -1);
+        int emotes = reactions != null ? reactions.optInt("reactionCount", -1) : -1;
+        String hashtag = hashtagOf(first, "postHashtag");
+
+        if (continuation != null) {
+            int pageSize = first.getInt("pageSize");
+            if (rows.length() == 0 || pageSize <= rows.length() || pageSize > task.mPerPage) {
+                throw new IOException("Invalid opening batch size");
+            }
+            // Only the UI owns these Comment objects after handoff. Never append to its list
+            // on this worker, or reparse over edits the reader has already made.
+            if (!comments.isEmpty()) {
+                List<Comment> opening = new ArrayList<>(comments);
+                ThreadUtils.postOnUiThread(() -> task.offerOpening(callback -> {
+                    callback.getCommentsTotals(count, emotes, hashtag);
+                    callback.onOpeningComments(opening, pageSize);
+                }));
+            }
+            if (task.isCancelled()) return;
+            String line;
+            Trace.beginSection("BrowserExpress.Comments.readRemaining");
+            try {
+                line = continuation.readLine();
+            } finally {
+                Trace.endSection();
+            }
+            if (line == null) throw new IOException("Incomplete comments stream");
+            JSONObject next = new JSONObject(line);
+            JSONArray more = next.getJSONArray("comments");
+            String nextId = next.isNull("requestId") ? null : next.optString("requestId", null);
+            if (next.getInt("offset") != rows.length()
+                    || rows.length() + more.length() != pageSize || !Objects.equals(requestId, nextId)) {
+                throw new IOException("Mismatched comments continuation");
+            }
+            comments.addAll(parseRows(more, takes ? requestId : null, start + rows.length()));
+        }
+        task.setParentComment(parseCommentSafe(first.optJSONObject("parentComment")));
+        task.setGrandParentComment(parseCommentSafe(first.optJSONObject("grandParentComment")));
+        task.setTotals(count, emotes, hashtag);
+        task.setComments(comments);
+        task.setGetCommentsSuccessStatus(true);
+    }
+
+    /** Returns true only if the server negotiated a stream that we could not finish reading. */
+    private static boolean sendGetCommentsRequest(GetCommentsWorkerTask task, boolean progressive) {
+        HttpURLConnection connection = null;
+        boolean streaming = false;
+        Trace.beginSection("BrowserExpress.Comments.requestToHeaders");
+        try {
+            String query;
+            if (task.mCommentId != null && !task.mCommentId.isEmpty()) {
+                query = "?commentId=" + task.mCommentId;
+            } else if (task.mPostId != null && !task.mPostId.isEmpty()) {
+                query = "?postId=" + task.mPostId;
+            } else {
+                query = "?url=" + URLEncoder.encode(task.mUrl, StandardCharsets.UTF_8.name());
+            }
+            query += "&page=" + task.mPage + "&per_page=" + task.mPerPage
+                    + "&country=" + Locale.getDefault().getCountry() + "&compact=1";
+            URL url = new URL(GET_COMMENTS_URL + query + (progressive ? "&stream=1" : ""));
+            connection = (HttpURLConnection) ChromiumNetworkAdapter.openConnection(
+                    url, NetworkTrafficAnnotationTag.MISSING_TRAFFIC_ANNOTATION);
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(20000);
+            connection.setUseCaches(false);
+            if (task.mAccessToken != null && !task.mAccessToken.isEmpty()) {
+                connection.setRequestProperty("Authorization", task.mAccessToken);
+            }
+            FeedSession.applyHeaders(connection);
+            connection.connect();
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                task.setErrorMessage(connection.getResponseMessage());
+                return false;
+            }
+            String type = connection.getContentType();
+            streaming = progressive && type != null && type.startsWith("application/x-ndjson");
+            Trace.endSection();
+            Trace.beginSection("BrowserExpress.Comments.readBody");
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String body = reader.readLine();
+                if (body == null) throw new IOException("Missing comments response");
+                if (!streaming) {
+                    // Older servers and short lists return ordinary JSON, possibly pretty-printed.
+                    String line = reader.readLine();
+                    if (line != null) {
+                        StringBuilder json = new StringBuilder(body);
+                        do {
+                            json.append('\n').append(line);
+                        } while ((line = reader.readLine()) != null);
+                        body = json.toString();
+                    }
+                }
+                Trace.endSection();
+                Trace.beginSection("BrowserExpress.Comments.parse");
+                readPage(task, new JSONObject(body), streaming ? reader : null);
+            }
+        } catch (IOException | JSONException e) {
+            if (streaming && !task.getCommentsStatus) return true;
+            task.setErrorMessage(e.getMessage());
+            Log.e(TAG, "Failed to load comments", e);
+        } catch (RuntimeException e) {
+            task.setErrorMessage(e.getMessage());
+            Log.e(TAG, "Failed to load comments", e);
+        } finally {
+            Trace.endSection();
+            if (connection != null) connection.disconnect();
+        }
+        return false;
     }
 }

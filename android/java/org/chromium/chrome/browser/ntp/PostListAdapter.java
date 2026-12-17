@@ -273,6 +273,8 @@ public class PostListAdapter extends RecyclerView.Adapter {
     private final Handler mVideoCheckHandler = new Handler(Looper.getMainLooper());
     private final Runnable mVideoCheckRunnable = this::updatePlayingVideo;
     private boolean mVideoCheckPending;
+    private final Set<String> mWarmedReels = new HashSet<>();
+    private final Runnable mWarmOpeningReel = this::warmOpeningReel;
 
     private final RecyclerView.OnScrollListener mVideoScrollListener =
             new RecyclerView.OnScrollListener() {
@@ -395,6 +397,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
         ViewTreeObserver observer = recyclerView.getViewTreeObserver();
         if (observer.isAlive()) observer.removeOnWindowFocusChangeListener(mWindowFocusListener);
         mVideoCheckHandler.removeCallbacks(mVideoCheckRunnable);
+        mVideoCheckHandler.removeCallbacks(mWarmOpeningReel);
         mVideoCheckPending = false;
         mAudibleHolder = null;
         if (mEmbedded) return;
@@ -526,6 +529,38 @@ public class PostListAdapter extends RecyclerView.Adapter {
 
         // The same moments (scroll, cards coming and going, focus) move the impression clock.
         updateImpressions();
+        mVideoCheckHandler.removeCallbacks(mWarmOpeningReel);
+        if (!mEmbedded && mWindowFocused && !playing && mWarmedReels.size() < 4) {
+            mVideoCheckHandler.postDelayed(mWarmOpeningReel, MIN_IMPRESSION_MS);
+        }
+    }
+
+    /** After scrolling settles, warm only the card nearest the centre. Never start a player,
+     * record a comment exposure, or take bandwidth away from the feed's own video. */
+    private void warmOpeningReel() {
+        if (!mWindowFocused || mPlayingAudio != null || mTopPostRecycler == null
+                || !mTopPostRecycler.hasWindowFocus() || !mTopPostRecycler.isAttachedToWindow()
+                || mTopPostRecycler.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) return;
+        Rect viewport = new Rect();
+        if (!mTopPostRecycler.getGlobalVisibleRect(viewport)) return;
+        int nearest = Integer.MAX_VALUE;
+        String url = null;
+        for (int i = 0; i < mTopPostRecycler.getChildCount(); i++) {
+            RecyclerView.ViewHolder viewHolder = mTopPostRecycler.getChildViewHolder(
+                    mTopPostRecycler.getChildAt(i));
+            if (!(viewHolder instanceof PostHolder)) continue;
+            PostHolder holder = (PostHolder) viewHolder;
+            if (holder.mPost == null || cardFractionOnScreen(holder.mCard, viewport)
+                    < MIN_IMPRESSION_VISIBLE_FRACTION) continue;
+            int distance = Math.abs(centerYOnScreen(holder.mCard) - viewport.centerY());
+            if (distance >= nearest) continue;
+            nearest = distance;
+            url = holder.mPost.getOpeningVideoUrl();
+        }
+        if (url != null && !mWarmedReels.contains(url)
+                && CommentMediaCache.warmVideoPrefix(mContext, url)) {
+            mWarmedReels.add(url);
+        }
     }
 
     /**
@@ -1884,6 +1919,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
                     new ExoPlayer.Builder(mCardContext)
                             .setMediaSourceFactory(
                                     CommentMediaCache.mediaSourceFactory(mCardContext))
+                            .setLoadControl(CommentMediaCache.newFastStartLoadControl())
                             .build();
             mVideoView.setPlayer(mPlayer);
             mPlayer.setRepeatMode(Player.REPEAT_MODE_ALL);
@@ -1914,7 +1950,7 @@ public class PostListAdapter extends RecyclerView.Adapter {
             // Back from off screen: carry on from where it was.
             if (mResumePositionMs > 0) mPlayer.seekTo(mResumePositionMs);
             mResumePositionMs = 0;
-            mPlayer.prepare();
+            CommentMediaCache.prepareVideo(mPlayer, "FeedVideo");
 
             mIsVideoInitialized = true;
             scheduleVideoCheck();

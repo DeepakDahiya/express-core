@@ -2,6 +2,7 @@ package org.chromium.chrome.browser.ntp;
 
 import android.content.Context;
 import android.os.Build;
+import android.os.Trace;
 
 import androidx.annotation.Nullable;
 
@@ -126,11 +127,14 @@ public class BrowserExpressGetPostsUtil {
             GetPostsWorkerTask task, @Nullable String cursor, int perPage, String accessToken) {
         StringBuilder sb = new StringBuilder();
         HttpURLConnection urlConnection = null;
+        Trace.beginSection("BrowserExpress.Feed.requestToHeaders");
         try {
             Uri.Builder query =
                     Uri.parse(GET_POSTS_URL)
                             .buildUpon()
                             .appendQueryParameter("per_page", Integer.toString(perPage))
+                            // Cards show totals. The ordered comments load when the post opens.
+                            .appendQueryParameter("compact", "1")
                             .appendQueryParameter("country", Locale.getDefault().getCountry());
             if (cursor != null) query.appendQueryParameter("cursor", cursor);
             URL url = new URL(query.build().toString());
@@ -149,6 +153,8 @@ public class BrowserExpressGetPostsUtil {
             urlConnection.connect();
 
             int HttpResult = urlConnection.getResponseCode();
+            Trace.endSection();
+            Trace.beginSection("BrowserExpress.Feed.readBody");
             if (HttpResult == HttpURLConnection.HTTP_OK) {
                 BufferedReader br = new BufferedReader(new InputStreamReader(
                         urlConnection.getInputStream(), StandardCharsets.UTF_8.name()));
@@ -156,6 +162,8 @@ public class BrowserExpressGetPostsUtil {
                 while ((line = br.readLine()) != null) {
                     sb.append(line + "\n");
                 }
+                Trace.endSection();
+                Trace.beginSection("BrowserExpress.Feed.parse");
                 JSONObject responseObject = new JSONObject(sb.toString());
                 Log.e("BE_GET_POST", "1");
                 if(responseObject.getBoolean("success")){
@@ -221,6 +229,7 @@ public class BrowserExpressGetPostsUtil {
             task.setErrorMessage(getErrorMessage(e));
             Log.e(TAG, e.getMessage());
         } finally {
+            Trace.endSection();
             if (urlConnection != null) urlConnection.disconnect();
         }
     }
@@ -349,6 +358,9 @@ public class BrowserExpressGetPostsUtil {
         target.setCategory(category.isEmpty() ? null : category.toLowerCase(Locale.ROOT));
         // Signed-in readers only, and only for posts with enough takes since their last open.
         target.setNewTakes(NewTakes.fromJson(post.optJSONObject("newTakes")));
+        if (!post.isNull("openingVideoUrl")) {
+            target.setOpeningVideoUrl(post.optString("openingVideoUrl", null));
+        }
 
         // No server writer sends audio yet; a voice post will carry it on its media, or on the
         // post itself for admin-written posts.

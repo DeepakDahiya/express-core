@@ -8,7 +8,10 @@ package org.chromium.chrome.browser.browser_express_comments;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.os.Bundle;
+import android.os.Trace;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,8 +33,8 @@ import org.chromium.base.task.AsyncTask;
 import org.chromium.chrome.R;
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.chrome.browser.app.shimmer.ShimmerFrameLayout;
+import org.chromium.chrome.browser.browser_express_comments.BrowserExpressGetCommentsUtil.GetCommentsWorkerTask;
 import org.chromium.chrome.browser.browser_express_walkthrough.WalkthroughReel;
-import org.chromium.chrome.browser.crypto_wallet.util.AndroidUtils;
 import org.chromium.chrome.browser.ntp.FeedSession;
 import org.chromium.chrome.browser.ntp.TakeViews;
 import org.chromium.chrome.browser.settings.PostHogEventKeys;
@@ -89,7 +92,6 @@ public class CommentReelFragment extends Fragment {
     private ViewPager2 mPager;
     private CommentSlideAdapter mAdapter;
     private ShimmerFrameLayout mShimmerLoading;
-    private ViewGroup mShimmerItems;
     private LinearLayout mEmptyContainer;
     /** The header's "how far through" line and "15 / 87" (Figma "Scroll depth"). */
     private View mDepthRow;
@@ -104,6 +106,11 @@ public class CommentReelFragment extends Fragment {
 
     private String mCommentsFor;
     private String mPostId;
+    private @Nullable GetCommentsWorkerTask mRequest;
+    private @Nullable List<Comment> mOpeningRows;
+    private int mRemainingRowCount;
+    private @Nullable CommentSlidePacker mContinuationPacker;
+    private boolean mPackingBehindReel;
     private String mPageUrl;
 
     private boolean mCommentsLoaded;
@@ -141,6 +148,7 @@ public class CommentReelFragment extends Fragment {
      * it, to find out whether another pack replaced the pages in the meantime.
      */
     private int mPackGeneration;
+    private @Nullable Runnable mDeferredPages;
 
     /** True while the first pack is held for orientation probes; repack() waits it out. */
     private boolean mPackHeldForProbes;
@@ -337,7 +345,6 @@ public class CommentReelFragment extends Fragment {
 
         mPager = view.findViewById(R.id.comment_reel_pager);
         mShimmerLoading = view.findViewById(R.id.skeleton_shimmer);
-        mShimmerItems = view.findViewById(R.id.shimmer_items);
         mEmptyContainer = view.findViewById(R.id.empty_container);
 
         mToolbarTitle = view.findViewById(R.id.be_toolbar_title);
@@ -372,13 +379,10 @@ public class CommentReelFragment extends Fragment {
             }
         });
 
-        int shimmerRows = AndroidUtils.getSkeletonRowCount(
-                org.chromium.ui.base.ViewUtils.dpToPx(requireContext(), 50));
-        for (int i = 0; i < shimmerRows; i++) {
-            inflater.inflate(R.layout.shimmer_skeleton_item, mShimmerItems, true);
+        if (mComments.isEmpty()) {
+            mShimmerLoading.addView(new LoadingRows(requireContext()));
+            mShimmerLoading.showShimmer(true);
         }
-        mShimmerLoading.showShimmer(true);
-        AndroidUtils.show(mShimmerItems);
 
         if (mInputCallback != null) {
             mMessageEditText = mInputCallback.getInputEditText();
@@ -430,6 +434,52 @@ public class CommentReelFragment extends Fragment {
         return view;
     }
 
+    /** Draw the placeholder in one pass. Inflating a full screen of constraints and empty
+     * TextViews on every tap delays the sheet and competes with the first real layout. */
+    private static final class LoadingRows extends View {
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        LoadingRows(Context context) {
+            super(context);
+            mPaint.setColor(context.getColor(R.color.wallet_secondary_text_color));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float density = getResources().getDisplayMetrics().density;
+            float width = getWidth() / density;
+            float height = getHeight() / density;
+            int save = canvas.save();
+            if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) {
+                canvas.translate(getWidth(), 0);
+                canvas.scale(-1, 1);
+            }
+            canvas.scale(density, density);
+            for (int top = 8; top < height; top += 66) {
+                canvas.drawCircle(25, top + 25, 25, mPaint);
+                canvas.drawRect(66, top, Math.min(246, width - 68), top + 18, mPaint);
+                canvas.drawRect(66, top + 22, Math.min(186, width - 48), top + 38, mPaint);
+                canvas.drawRect(width - 60, top, width, top + 18, mPaint);
+                canvas.drawRect(width - 40, top + 22, width, top + 38, mPaint);
+            }
+            canvas.restoreToCount(save);
+        }
+    }
+
+    static GetCommentsWorkerTask startPostRequest(
+            String postId, @Nullable String accessToken, boolean progressive) {
+        Trace.beginSection("BrowserExpress.Comments.enqueue");
+        try {
+            GetCommentsWorkerTask request = new GetCommentsWorkerTask(
+                    null, null, postId, PAGE, PER_PAGE, accessToken, null);
+            if (progressive) request.progressive();
+            request.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+            return request;
+        } finally {
+            Trace.endSection();
+        }
+    }
+
     private void fetchComments() {
         BrowserExpressCommentsBottomSheetFragment streamSheet = sheet();
         if (streamSheet != null && streamSheet.isTakesStream()) {
@@ -437,18 +487,26 @@ public class CommentReelFragment extends Fragment {
             return;
         }
         try {
-            BraveActivity activity = BraveActivity.getBraveActivity();
-            String accessToken = activity.getAccessToken();
-
+            // A push or "new takes" target may be deep in the page. Resolve it against all
+            // rows so the reader never sees a different video first.
+            boolean progressive = mRestoreAnchorCommentId == null && (streamSheet == null
+                    || streamSheet.getLastOpenedRepliesForCommentId() == null);
             if ("post".equals(mCommentsFor)) {
-                new BrowserExpressGetCommentsUtil.GetCommentsWorkerTask(
-                        null, null, mPostId, PAGE, PER_PAGE, accessToken, mGetCommentsCallback)
-                        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                mRequest = streamSheet != null ? streamSheet.takeOpeningRequest(mPostId) : null;
+                if (mRequest == null) {
+                    // Restored fragments and entry points without a feed tap.
+                    mRequest = startPostRequest(mPostId,
+                            BraveActivity.getBraveActivity().getAccessToken(), progressive);
+                }
+                mRequest.deliverTo(mGetCommentsCallback);
             } else {
+                BraveActivity activity = BraveActivity.getBraveActivity();
                 mPageUrl = activity.getActivityTab().getUrl().getSpec();
-                new BrowserExpressGetCommentsUtil.GetCommentsWorkerTask(
-                        mPageUrl, null, null, PAGE, PER_PAGE, accessToken, mGetCommentsCallback)
-                        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                mRequest = new GetCommentsWorkerTask(
+                        mPageUrl, null, null, PAGE, PER_PAGE, activity.getAccessToken(),
+                        mGetCommentsCallback);
+                if (progressive) mRequest.progressive();
+                mRequest.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
             }
         } catch (BraveActivity.BraveActivityNotFoundException e) {
             Log.e(TAG, "BraveActivity not available, cannot load comments", e);
@@ -524,23 +582,46 @@ public class CommentReelFragment extends Fragment {
                 }
 
                 @Override
+                public void onOpeningComments(List<Comment> rows, int pageSize) {
+                    mOpeningRows = rows;
+                    mRemainingRowCount = pageSize - rows.size();
+                    showFirstRows(rows);
+                }
+
+                @Override
                 public void getCommentsSuccessful(
                         List<Comment> comments, Comment parentComment, Comment grandParentComment) {
+                    mRequest = null;
+                    if (mOpeningRows != null) {
+                        finishContinuation(comments);
+                    } else {
+                        showFirstRows(comments);
+                    }
+                }
+
+                private void showFirstRows(List<Comment> comments) {
                     mComments.clear();
                     if (comments != null) mComments.addAll(comments);
                     applyStreamOrder();
                     mCommentsLoaded = true;
                     // Opened from a card's "new takes": the first pack lands on the first of them.
                     if (mRestoreAnchorCommentId == null) mRestoreAnchorCommentId = openingAnchor();
-                    // Only now, with the takes marked NEW against the last open, does this open
-                    // count; the next feed and stream measure from it.
-                    if ("post".equals(mCommentsFor)) PostOpenedReporter.report(mPostId);
+                    // A recovery request must see the same previous-open timestamp, even if
+                    // the first rows were already displayed before the connection dropped.
+                    if (mOpeningRows == null && "post".equals(mCommentsFor)) {
+                        PostOpenedReporter.report(mPostId);
+                    }
 
                     // Sizes from the API and cached ones land synchronously, so those portrait
                     // videos get their reel page in the very first pack. Unknown videos near the
                     // opening comment hold that pack — briefly, behind the shimmer — so the first
                     // page is already right rather than inline-then-promoted.
                     Set<String> held = resolveVideoOrientations();
+                    // An opening portrait reel owns the full page. A later row's missing
+                    // dimensions cannot change that page, so never wait for its probe here.
+                    if (mAdapter != null && opensOnLeadingReel(mRestoreAnchorCommentId)) {
+                        held.clear();
+                    }
                     if (!held.isEmpty() && mPager != null) {
                         mPackHeldForProbes = true;
                         mHeldForCommentIds.clear();
@@ -554,15 +635,41 @@ public class CommentReelFragment extends Fragment {
 
                 @Override
                 public void getCommentsFailed(String error) {
+                    mRequest = null;
                     Log.e(TAG, "Failed to load comments: " + error);
+                    if (mOpeningRows != null) {
+                        // Both the stream and its single fallback failed. Keep the usable rows.
+                        finishContinuation(Collections.emptyList());
+                        return;
+                    }
                     mCommentsLoaded = true;
                     mShimmerLoading.hideShimmer();
                     mShimmerLoading.setVisibility(View.GONE);
-                    AndroidUtils.gone(mShimmerItems);
                     mEmptyContainer.setVisibility(View.VISIBLE);
                     updateEmptyHint();
                 }
             };
+
+    /** Append without invalidating the current player or overwriting optimistic changes. */
+    private void finishContinuation(List<Comment> page) {
+        if ("post".equals(mCommentsFor)) PostOpenedReporter.report(mPostId);
+        List<Comment> more = BrowserExpressGetCommentsUtil.unseenRows(page, mOpeningRows, mComments);
+        mOpeningRows = null;
+        mRemainingRowCount = 0;
+        CommentSlidePacker packer = mContinuationPacker;
+        mContinuationPacker = null;
+        int start = mComments.size();
+        mComments.addAll(more);
+        // A replies page may be covering us. The next view will pack the completed list.
+        if (mPager == null || mAdapter == null) return;
+        resolveVideoOrientations(start);
+        // When a leading reel is still up alone, its pending pack already reads mComments.
+        // A first layout or orientation hold will also pick up the full list directly.
+        if (!mPackingBehindReel && packer != null && !more.isEmpty()) {
+            mAdapter.appendSlides(packer.pack(more));
+        }
+        updateDepth();
+    }
 
     /** Re-packs only when the pager's size actually changed, since layout fires often. */
     private void repackIfNeeded() {
@@ -600,7 +707,7 @@ public class CommentReelFragment extends Fragment {
                 - getResources().getDimensionPixelSize(R.dimen.be_slide_rows_padding_top);
         if (rowsHeight <= 0) return;
 
-        CommentRowMeasurer measurer = new CommentRowMeasurer(getContext(), width);
+        CommentSlidePacker.Measurer measurer = CommentRowMeasurer.lazy(getContext(), width);
         // The next reel's preview only fills room the comments leave. Shorter than its two
         // rounded corners, it would read as a stray sliver, so such a page gets none.
         int minPeek = 2 * getResources().getDimensionPixelSize(R.dimen.be_reel_peek_corner_radius);
@@ -610,8 +717,10 @@ public class CommentReelFragment extends Fragment {
         mAdapter.setHeaderInset(mHeaderInset);
         mAdapter.setComposerInset(mComposerInset);
         final int generation = ++mPackGeneration;
-        boolean packRestLater = opensOnLeadingReel(anchorCommentId);
-        if (packRestLater) {
+        mDeferredPages = null;
+        mContinuationPacker = mOpeningRows != null ? packer : null;
+        mPackingBehindReel = opensOnLeadingReel(anchorCommentId);
+        if (mPackingBehindReel) {
             // The stream leads with a full-page video and the reader starts on it. That page is
             // all they see, and it is the page a full pack begins with, so it goes up alone and
             // its video starts loading in the coming frame. The other comments are measured into
@@ -642,7 +751,7 @@ public class CommentReelFragment extends Fragment {
         mPager.post(this::autoplayCurrentPage);
         mPager.post(this::updateDepth);
         mPager.post(() -> updateHeaderForPage(false));
-        if (packRestLater) mPager.post(() -> packBehindOpeningReel(packer, generation));
+        if (mPackingBehindReel) mPager.post(() -> packBehindOpeningReel(packer, generation));
     }
 
     /**
@@ -664,6 +773,14 @@ public class CommentReelFragment extends Fragment {
      */
     private void packBehindOpeningReel(CommentSlidePacker packer, int generation) {
         if (generation != mPackGeneration || mPager == null || mAdapter == null) return;
+        // Keep the opening reel warm for a swipe out of the post viewer. While it covers
+        // the stream, don't create a second hidden decoder or measure the rest of the list.
+        BrowserExpressCommentsBottomSheetFragment parent = sheet();
+        if (parent != null && parent.isPostVideoViewerOpen()) {
+            mDeferredPages = () -> packBehindOpeningReel(packer, generation);
+            return;
+        }
+        mPackingBehindReel = false;
         if (mComments.size() > 1) {
             mAdapter.appendSlides(packer.pack(mComments.subList(1, mComments.size())));
         }
@@ -730,7 +847,6 @@ public class CommentReelFragment extends Fragment {
         if (mShimmerLoading == null) return; // View already gone.
         mShimmerLoading.hideShimmer();
         mShimmerLoading.setVisibility(View.GONE);
-        AndroidUtils.gone(mShimmerItems);
         mEmptyContainer.setVisibility(mComments.isEmpty() ? View.VISIBLE : View.GONE);
         updateEmptyHint();
         repack(null);
@@ -772,7 +888,7 @@ public class CommentReelFragment extends Fragment {
      */
     private void updateDepth() {
         if (mDepthRow == null || mAdapter == null || mPager == null) return;
-        int total = mComments.size();
+        int total = mComments.size() + mRemainingRowCount;
         if (total == 0 || mAdapter.getItemCount() == 0) {
             mDepthRow.setVisibility(View.INVISIBLE);
             return;
@@ -838,7 +954,7 @@ public class CommentReelFragment extends Fragment {
         if (slide == null || slide.getAnchorCommentId() == null) return;
         String anchor = slide.getAnchorCommentId();
         int seen = seenThrough(position);
-        int total = mComments.size();
+        int total = mComments.size() + mRemainingRowCount;
 
         if (anchor.equals(mSettledAnchor)) {
             mSettledSeen = seen;
@@ -873,7 +989,7 @@ public class CommentReelFragment extends Fragment {
         String anchor = slide.getAnchorCommentId();
         if (!mStreamProgress.isShowing(anchor)) {
             int seen = seenThrough(position);
-            mStreamProgress.start(anchor, seen, seen, mComments.size());
+            mStreamProgress.start(anchor, seen, seen, mComments.size() + mRemainingRowCount);
         }
         mStreamProgress.setHeld(true);
     }
@@ -1010,6 +1126,10 @@ public class CommentReelFragment extends Fragment {
      *     holding the first pack for. Every other miss is still probed, just not waited on.
      */
     private Set<String> resolveVideoOrientations() {
+        return resolveVideoOrientations(0);
+    }
+
+    private Set<String> resolveVideoOrientations(int start) {
         Set<String> nearOpening = new HashSet<>();
         if (getContext() == null) return nearOpening;
         // The resolution callbacks live in a process-wide cache; holding this fragment weakly
@@ -1017,7 +1137,7 @@ public class CommentReelFragment extends Fragment {
         final java.lang.ref.WeakReference<CommentReelFragment> self =
                 new java.lang.ref.WeakReference<>(this);
         int opening = Math.max(0, indexOfComment(mRestoreAnchorCommentId));
-        for (int i = 0; i < mComments.size(); i++) {
+        for (int i = start; i < mComments.size(); i++) {
             Comment comment = mComments.get(i);
             if (!comment.hasVideoMedia() || comment.hasCachedDimensions()) continue;
             if (CommentVideoDimensions.applyCached(comment)) continue;
@@ -1202,7 +1322,12 @@ public class CommentReelFragment extends Fragment {
      * dialog on top does not pause the fragments underneath.
      */
     public void triggerVideoVisibilityCheck() {
-        if (mPager != null) mPager.post(this::autoplayCurrentPage);
+        if (mPager == null) return;
+        mPager.post(this::autoplayCurrentPage);
+        if (mDeferredPages != null) {
+            mPager.post(mDeferredPages);
+            mDeferredPages = null;
+        }
     }
 
     @Override
@@ -1213,7 +1338,7 @@ public class CommentReelFragment extends Fragment {
         bindSendButton();
         updateEmptyHint();
         // onPause stopped whatever was playing; the current page's video picks back up here.
-        if (mPager != null) mPager.post(this::autoplayCurrentPage);
+        triggerVideoVisibilityCheck();
         if (mWalkthrough != null) mWalkthrough.resume();
     }
 
@@ -1232,8 +1357,27 @@ public class CommentReelFragment extends Fragment {
     }
 
     @Override
+    public void onDestroy() {
+        // Leaving before the second batch arrived still counts as having opened the post.
+        if (mOpeningRows != null && "post".equals(mCommentsFor)) {
+            PostOpenedReporter.report(mPostId);
+        }
+        if (mRequest != null) {
+            mRequest.cancel(false);
+            mRequest = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // A replies page destroys just the stream's view. Finish an in-flight continuation
+        // into the retained list, but cancel the request when the fragment itself goes away.
+        if (mRequest != null && mOpeningRows == null) {
+            mRequest.cancel(false);
+            mRequest = null;
+        }
         // Replies opened over the stream, or the sheet closed (which already ended them "back").
         if ("post".equals(mCommentsFor)) TakeViews.endStream(mPostId, TakeViews.ENDED_OTHER);
         if (mWalkthrough != null) mWalkthrough.destroy();
@@ -1250,6 +1394,9 @@ public class CommentReelFragment extends Fragment {
         // The pages behind an opening reel are packed for this view's pager; a pack still posted
         // must not land on the next view's.
         mPackGeneration++;
+        mDeferredPages = null;
+        mContinuationPacker = null;
+        mPackingBehindReel = false;
         mPackHeldForProbes = false;
         mHeldForCommentIds.clear();
         if (mPager != null) {

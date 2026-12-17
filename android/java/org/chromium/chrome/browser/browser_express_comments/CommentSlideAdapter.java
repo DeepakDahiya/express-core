@@ -21,6 +21,8 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+
 import org.chromium.chrome.R;
 
 import java.util.ArrayList;
@@ -263,6 +265,8 @@ public class CommentSlideAdapter extends RecyclerView.Adapter<CommentSlideAdapte
         setScrollHostBottomInset(holder, peekHeight);
         holder.mPeek.setVisibility(View.VISIBLE);
 
+        if (CommentVideoFrames.loadPoster(holder.mPeekImage, nextReel, false)) return;
+
         final String url = nextReel.getMediaVideoUrl();
         holder.mPeekUrl = url;
         holder.mPeekListener = (readyUrl, frame) -> {
@@ -360,6 +364,7 @@ public class CommentSlideAdapter extends RecyclerView.Adapter<CommentSlideAdapte
                 mPeekListener = null;
             }
             mPeekUrl = null;
+            Glide.with(mPeekImage).clear(mPeekImage);
             mPeekImage.setImageDrawable(null);
         }
     }

@@ -426,6 +426,7 @@ public class PostVideoViewerFragment extends DialogFragment {
         mPlayer =
                 new ExoPlayer.Builder(requireContext())
                         .setMediaSourceFactory(CommentMediaCache.mediaSourceFactory(requireContext()))
+                        .setLoadControl(CommentMediaCache.newFastStartLoadControl())
                         .build();
         mPlayerView.setPlayer(mPlayer);
         mPlayer.addListener(
@@ -455,7 +456,7 @@ public class PostVideoViewerFragment extends DialogFragment {
         mPlayer.setMediaItem(MediaItem.fromUri(mVideoUrl));
         mPlayer.seekTo(mPositionMs);
         mPlayer.setPlayWhenReady(mPlayWhenReady);
-        mPlayer.prepare();
+        CommentMediaCache.prepareVideo(mPlayer, "PostViewer");
         applyVolume();
         applySpeed();
         showPlaying(mPlayWhenReady);

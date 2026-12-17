@@ -7,8 +7,10 @@ package org.chromium.chrome.browser.browser_express_comments;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Groups a flat comment list into the full-screen pages of the reel-style pager.
@@ -147,6 +149,9 @@ public class CommentSlidePacker {
             if (comment != null) remaining.add(comment);
         }
 
+        // A row that didn't fit during lookahead may be tried on several more pages. Its
+        // height is stable within this pack, but can change on expansion or the next layout.
+        Map<Comment, CommentSlide.Item> measured = new IdentityHashMap<>();
         List<CommentSlide.Item> pending = new ArrayList<>();
         int pendingHeight = 0;
 
@@ -158,7 +163,7 @@ public class CommentSlidePacker {
                     // This page is about to become the one under a reel. Its comments fill it
                     // first; the preview of the reel only gets the space they leave.
                     pendingHeight = fillFromLookahead(
-                            remaining, pending, pendingHeight, mViewportHeightPx);
+                            remaining, pending, pendingHeight, measured);
                     int peek = peekHeightFor(pendingHeight);
                     slides.add(new CommentSlide(CommentSlide.TYPE_TEXT, pending, mPageHeightPx,
                             peek > 0 ? comment : null, peek));
@@ -169,7 +174,7 @@ public class CommentSlidePacker {
                 continue;
             }
 
-            CommentSlide.Item item = mMeasurer.measure(comment);
+            CommentSlide.Item item = measured.computeIfAbsent(comment, mMeasurer::measure);
 
             boolean roomOnPage = pendingHeight + item.getHeightPx() <= mViewportHeightPx
                     && pending.size() < mMaxCommentsPerSlide;
@@ -178,7 +183,7 @@ public class CommentSlidePacker {
             // forever would be worse than a page that overflows slightly.
             if (!pending.isEmpty() && !roomOnPage) {
                 pendingHeight =
-                        fillFromLookahead(remaining, pending, pendingHeight, mViewportHeightPx);
+                        fillFromLookahead(remaining, pending, pendingHeight, measured);
                 slides.add(new CommentSlide(CommentSlide.TYPE_TEXT, pending, mPageHeightPx));
                 pending = new ArrayList<>();
                 pendingHeight = 0;
@@ -203,10 +208,13 @@ public class CommentSlidePacker {
      * opening reel before it has measured the rest.
      */
     public CommentSlide reelPage(Comment reel) {
-        // The reel row fills its page regardless of measured height, so the measurement only
-        // keeps the Item's fields honest.
+        // A reel uses its own full-screen layout. Measuring a detached inline card for it
+        // would lay out a caption and controls that will never be drawn.
+        String text = reel.getPagerDisplayContent();
+        boolean clamped = reel.getContent() != null && !reel.getContent().equals(text);
         return new CommentSlide(CommentSlide.TYPE_REEL,
-                Collections.singletonList(mMeasurer.measure(reel)), mPageHeightPx);
+                Collections.singletonList(new CommentSlide.Item(reel, text, clamped, mPageHeightPx)),
+                mPageHeightPx);
     }
 
     /**
@@ -223,11 +231,10 @@ public class CommentSlidePacker {
      * them out of {@code remaining}. Scans at most {@link #mLookaheadWindow} comments; portrait
      * videos are never pulled (they own their pages). Pulled comments keep their relative order.
      *
-     * @param budgetPx height the page has to fill: the full viewport.
      * @return the pending height after any pulls.
      */
     private int fillFromLookahead(List<Comment> remaining, List<CommentSlide.Item> pending,
-            int pendingHeight, int budgetPx) {
+            int pendingHeight, Map<Comment, CommentSlide.Item> measured) {
         int scanned = 0;
         Iterator<Comment> iterator = remaining.iterator();
         while (iterator.hasNext() && scanned < mLookaheadWindow
@@ -236,8 +243,8 @@ public class CommentSlidePacker {
             scanned++;
             if (candidate.isPortraitVideo()) continue;
 
-            CommentSlide.Item item = mMeasurer.measure(candidate);
-            if (pendingHeight + item.getHeightPx() <= budgetPx) {
+            CommentSlide.Item item = measured.computeIfAbsent(candidate, mMeasurer::measure);
+            if (pendingHeight + item.getHeightPx() <= mViewportHeightPx) {
                 pending.add(item);
                 pendingHeight += item.getHeightPx();
                 iterator.remove();

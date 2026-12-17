@@ -11,8 +11,8 @@
      every colour here is fixed.
 
      Reuses the view ids of browser_express_comment.xml so CommentListAdapter.CommentHolder binds
-     it. Views that exist only to satisfy the holder (the aspect-ratio spacer, the image slot, the
-     voice-note row) are present but stay hidden. -->
+     it. The image slot can show a cached poster until the first video frame. The aspect-ratio
+     spacer and voice-note row stay hidden. -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -66,7 +66,7 @@
                 android:id="@+id/comment_image"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:contentDescription="@string/accessibility_toolbar_btn_brave_wallet"
+                android:contentDescription="@null"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"

@@ -11,8 +11,13 @@ import android.graphics.Matrix;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.util.LruCache;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
+
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.Priority;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 
 import org.chromium.base.Log;
 import org.chromium.base.ThreadUtils;
@@ -26,15 +31,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Pulls the opening frame out of a comment video and keeps it around, so a still of a video can
- * be drawn without standing a player up for it.
+ * Shows the poster supplied with a video, falling back to extracting its opening frame for
+ * older videos that have none.
  *
- * <p>The one caller today is the reel pager's sneak peek: the page under a reel shows the top of
- * the video waiting below, and a frame is all that takes. Extraction goes through
- * {@link MediaMetadataRetriever}, which reads the first sync sample over range requests rather
- * than streaming the file — cheap enough to run a page ahead of the reader.
+ * <p>The pager's preview strip loads a poster through Glide. The reel can reuse that poster
+ * while buffering. Only previews without a poster need {@link MediaMetadataRetriever}.
  *
- * <p>Frames are held in a small byte-bounded cache and never persisted: they are a scroll-time
+ * <p>Extracted frames are held in a small byte-bounded cache and never persisted. They are a scroll-time
  * nicety, and a video whose frame is missing simply shows no preview. A URL whose extraction
  * fails is remembered and not retried.
  *
@@ -75,6 +78,28 @@ public class CommentVideoFrames {
     private static final Map<String, List<FrameListener>> sListenersByUrl = new HashMap<>();
 
     private CommentVideoFrames() {}
+
+    /**
+     * The preview strip can fetch the small JPEG instead of opening the MP4 a second time.
+     * A playing reel can reuse that same still while it buffers, without another network request.
+     */
+    static boolean loadPoster(ImageView target, Comment comment, boolean cacheOnly) {
+        String poster = comment.getMediaImageUrl();
+        if (poster == null || poster.isEmpty() || "null".equals(poster)
+                || poster.equals(comment.getMediaVideoUrl())) {
+            return false;
+        }
+        Glide.with(target)
+                .asBitmap()
+                .load(poster)
+                .override(360, 640)
+                .dontTransform()
+                .priority(Priority.LOW)
+                .diskCacheStrategy(DiskCacheStrategy.DATA)
+                .onlyRetrieveFromCache(cacheOnly)
+                .into(target);
+        return true;
+    }
 
     /**
      * Hands back the video's opening frame, extracting it in the background if this is the first

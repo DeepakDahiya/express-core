@@ -32,6 +32,8 @@ public class Post{
     private @Nullable String audioUrl;
     private long audioDurationMs;
     private @Nullable NewTakes newTakes;
+    /** A cache hint only. The comments response decides which take to show. */
+    private @Nullable String openingVideoUrl;
     /** The server's pick for the first-launch walkthrough to feature (walkthroughPostId). */
     private boolean walkthroughFeatured;
     // Where the feed served it (docs/feed-events.md), and why ("why this post").
@@ -69,6 +71,14 @@ public class Post{
     public String getId() {  
         return this._id;  
     }  
+
+    @Nullable String getOpeningVideoUrl() {
+        return openingVideoUrl;
+    }
+
+    void setOpeningVideoUrl(@Nullable String url) {
+        openingVideoUrl = url;
+    }
 
     public String getType() {  
         return this.type;  
