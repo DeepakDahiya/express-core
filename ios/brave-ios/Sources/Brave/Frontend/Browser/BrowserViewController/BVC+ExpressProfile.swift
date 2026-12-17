@@ -96,27 +96,28 @@ extension BrowserViewController {
     present(host, animated: true)
   }
 
-  /// Phone sign-in. `required` is Android's `authRequired` (the app asked, not the reader): it
-  /// can't be swiped away. Leaving without signing in starts a guest account if there's none.
+  /// Phone sign-in: the UGC sign-up (Android's `BrowserExpressSignupPreferences`). `required` is
+  /// Android's `authRequired` (the app asked, not the reader): it can't be swiped away. "Guest"
+  /// goes back to the browser at once and starts a guest account if there's none
+  /// (`UgcGuestLogin`, with its "You're @name for now" toast).
   func presentExpressSignIn(required: Bool = false) {
+    // At launch it would cover the splash: it comes up once that's gone (as on Android).
+    if ExpressSplash.whenFinished({ [weak self] in self?.presentExpressSignIn(required: required) }) {
+      return
+    }
     guard presentedViewController == nil else { return }
     final class PresentedBox { weak var controller: UIViewController? }
     let box = PresentedBox()
-    let host = UIHostingController(
-      rootView: ExpressSignInView(
-        isRequired: required,
-        onSkip: {
-          if ExpressAccount.shared.validAccessToken == nil {
-            Task { @MainActor in await ExpressAccount.shared.ensureGuestAccount(force: true) }
-          }
-          box.controller?.dismiss(animated: true)
-        },
-        onFinish: { box.controller?.dismiss(animated: true) }
-      )
+    let signup = UgcSignupViewController(
+      isRequired: required,
+      onSkip: {
+        box.controller?.dismiss(animated: true)
+        UgcGuestLogin.start(flow: "signup")
+      },
+      onFinish: { box.controller?.dismiss(animated: true) }
     )
-    host.modalPresentationStyle = .fullScreen
-    box.controller = host
-    present(host, animated: true)
+    box.controller = signup
+    present(signup, animated: true)
   }
 
   /// In India the new tab page asks for sign-in (once per launch), as on Android.

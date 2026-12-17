@@ -83,6 +83,11 @@ struct ExpressPostCardView: View {
   var onHide: () -> Void
   var onUndo: () -> Void
   var onToggleExpanded: () -> Void
+  /// Home's ⋯ menu adds these (Android's `PostListAdapter.showMenu`): Share when the post has a
+  /// link, and "Hide sports stories" / "Hide #IPLFinal" from its topic and hashtag.
+  var onShare: (() -> Void)? = nil
+  var onMuteTopic: ((String) -> Void)? = nil
+  var onMuteHashtag: ((String) -> Void)? = nil
 
   private var newTakes: ExpressPost.NewTakes? {
     showsNewTakes ? post.newTakes : nil
@@ -133,6 +138,8 @@ struct ExpressPostCardView: View {
         }
         if hasMedia {
           mediaView
+            // Where the walkthrough's step 3 points its tap dot (Home only).
+            .expressWalkthroughCardAnchor(.media, postID: post.id)
             .padding(.top, 12)
         }
         // A voice post's player, under the media if it has any (Android's `post_audio`).
@@ -142,6 +149,7 @@ struct ExpressPostCardView: View {
             .padding(.top, 12)
         }
         rail
+          .expressWalkthroughCardAnchor(.rail, postID: post.id)
           .padding(.top, railFollowsMedia ? 8 : (newTakes == nil ? 16 : 10))
           .contentShape(Rectangle())
           .onTapGesture { (onOpenRail ?? onOpen)() }
@@ -153,7 +161,18 @@ struct ExpressPostCardView: View {
       .onTapGesture(perform: onOpen)
 
       Menu {
+        if let onShare, ExpressShareLinks.isID(post.id) {
+          Button("Share", action: onShare)
+        }
         Button("Not interested", action: onHide)
+        if let onMuteTopic, let topic = post.category {
+          Button("Hide \(ExpressFeedControls.topicLabel(topic)) stories") { onMuteTopic(topic) }
+        }
+        if let onMuteHashtag, let hashtag = post.hashtag,
+          ExpressFeedControls.normalizeHashtag(hashtag) != nil
+        {
+          Button("Hide #\(hashtag)") { onMuteHashtag(hashtag) }
+        }
       } label: {
         Image(systemName: "ellipsis")
           .font(.system(size: 16, weight: .semibold))
@@ -163,6 +182,8 @@ struct ExpressPostCardView: View {
       }
       .accessibilityLabel("More options")
     }
+    // The walkthrough's anchors above are measured from the card's corner.
+    .coordinateSpace(.named(ExpressWalkthroughCardAnchors.space))
   }
 
   private var authorRow: some View {

@@ -8,6 +8,7 @@ import BraveUI
 import ExpressCore
 import SwiftUI
 import UIKit
+import os.log
 
 // The comments "reel" for pages and posts, ported from the Android app's `CommentReelFragment`:
 // a vertical pager where comments are packed into pages of cards and each portrait video gets a
@@ -60,7 +61,12 @@ final class ExpressReelPager: ObservableObject {
     /// The composer as it rests over the page, including the home indicator area under it.
     var composerHeight: CGFloat { composerBarHeight + bottomInset }
     var rowsHeight: CGFloat { max(0, size.height - headerHeight - composerHeight - 8) }
-    var peekHeight: CGFloat { (size.height * ExpressCommentPacker.peekFraction).rounded() }
+    /// The tallest the strip previewing the next video page gets: 15% of the page. It only fills
+    /// room the cards leave, so its height is the packer's, page by page.
+    var maxPeekHeight: CGFloat { (size.height * ExpressCommentPacker.maxPeekFraction).rounded() }
+    /// Less room than this under the cards gets no strip: shorter than its two rounded corners,
+    /// it would read as a stray sliver (Android's `2 * be_reel_peek_corner_radius`).
+    var minPeekHeight: CGFloat { 2 * ExpressReelPeekStrip.standardCornerRadius }
     var isUsable: Bool { size.width > 0 && size.height > 0 && headerHeight > 0 }
   }
 
@@ -77,6 +83,15 @@ final class ExpressReelPager: ObservableObject {
 
   private var packedKey: PackKey?
   private let measurer = ExpressCommentRowMeasurer()
+  /// Counts packs, so the pages behind an opening video page (`packRest`) never land after
+  /// another pack has replaced the pages (Android's `mPackGeneration`).
+  private var packGeneration = 0
+  /// The second half of a pack that put the opening video page up alone.
+  private var pendingRest: (() -> Bool)?
+
+  /// The stream opened on a video page that went up alone; the pages behind it are still to be
+  /// packed (`packRest`).
+  var holdsRestOfPack: Bool { pendingRest != nil }
 
   var currentIndex: Int? {
     slides.firstIndex { $0.id == currentSlideID } ?? (slides.isEmpty ? nil : 0)
@@ -116,12 +131,26 @@ final class ExpressReelPager: ObservableObject {
   /// The page holding this comment opens first (from a notification), on the first pack.
   var focusCommentID: String?
 
+  /// Where a stream asked to open at `focus` opens (Android's `openingAnchor`): that comment when
+  /// it is loaded; else, since it can sit past the loaded takes, the first one marked NEW in the
+  /// stream's order. That is how the server picks `firstNewTakeId`; the creation time can't
+  /// stand in for it, as one pipeline run's takes share one and merged takes arrive later than
+  /// it. Nil opens at the top.
+  nonisolated static func openingCommentID(_ focus: String, in comments: [ExpressComment]) -> String? {
+    if comments.contains(where: { $0.id == focus }) { return focus }
+    return comments.first(where: \.isNew)?.id
+  }
+
   /// Re-packs when the comments, the sending cards, their video sizes or the page geometry
   /// changed. Sending cards come first, as Android puts a sent comment at the top of the list.
   /// The reader stays on the page holding the first card they were looking at (or, when that was
   /// a sending card that is now posted, `renamed` says which comment it became; when it's gone,
   /// the page in the same place), or goes to the page holding `anchor` (a new send, a retry, the
   /// banner's View).
+  ///
+  /// The first pack of a stream that opens on a portrait video puts that page up alone, so its
+  /// video can start loading before the other comments are measured; `packRest` adds the pages
+  /// behind it, the same pages a full pack makes (Android's `packBehindOpeningReel`).
   func pack(
     _ comments: [ExpressComment],
     outgoing: [ExpressCommentUploads.Job] = [],
@@ -133,6 +162,8 @@ final class ExpressReelPager: ObservableObject {
     if comments.isEmpty && outgoing.isEmpty {
       // The last sending card went (cancelled): back to the empty state.
       packedKey = nil
+      packGeneration += 1
+      pendingRest = nil
       if !slides.isEmpty {
         slides = []
         currentSlideID = nil
@@ -156,6 +187,9 @@ final class ExpressReelPager: ObservableObject {
       return
     }
     packedKey = key
+    packGeneration += 1
+    pendingRest = nil
+    let generation = packGeneration
 
     let byID = Dictionary(comments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     let jobs = Dictionary(outgoing.map { (Self.rowID(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
@@ -165,48 +199,114 @@ final class ExpressReelPager: ObservableObject {
     let items =
       outgoing.map { ExpressCommentPacker.Item(id: Self.rowID(for: $0), isPortraitVideo: false) }
       + comments.map { ExpressCommentPacker.Item(id: $0.id, isPortraitVideo: $0.isPortraitVideo) }
-    let newSlides = ExpressCommentPacker.pack(
-      items,
-      rowsHeight: layout.rowsHeight,
-      peekHeight: layout.peekHeight
-    ) { [measurer, expandedIDs] id in
+    let height: (String) -> CGFloat = { [measurer, expandedIDs] id in
       if let job = jobs[id] {
         return measurer.height(ofOutgoing: job, width: width) + 4
       }
       guard let comment = byID[id] else { return 0 }
       return measurer.height(of: comment, width: width, expanded: expandedIDs.contains(id)) + 4
     }
+    let packItems: ([ExpressCommentPacker.Item]) -> [ExpressCommentSlide] = { items in
+      ExpressCommentPacker.pack(
+        items,
+        rowsHeight: layout.rowsHeight,
+        maxPeekHeight: layout.maxPeekHeight,
+        minPeekHeight: layout.minPeekHeight,
+        height: height
+      )
+    }
 
-    let target: String?
-    if let requested, let slide = newSlides.first(where: { $0.commentIDs.contains(requested) }) {
-      target = slide.id
+    // The card the reader lands on: the asked-for one; else where the stream was asked to open
+    // (used up), nil for the top; else the first card they were looking at. Failing all three,
+    // the page in the same place.
+    var landOn: String?
+    var keepsPlace = false
+    if let requested, items.contains(where: { $0.id == requested }) {
+      landOn = requested
     } else if let focus = focusCommentID {
-      // The asked-for comment, else (it can sit past the loaded ones) the oldest NEW one, else
-      // the top: Android's `openingAnchor`. The request is used up.
       focusCommentID = nil
-      let opening =
-        byID[focus] != nil
-        ? focus
-        : comments.filter(\.isNew).min {
-          ($0.createdDate ?? .distantFuture) < ($1.createdDate ?? .distantFuture)
-        }?.id
-      target =
-        opening.flatMap { id in newSlides.first { $0.commentIDs.contains(id) }?.id }
-        ?? newSlides.first?.id
-    } else if let anchor, let slide = newSlides.first(where: { $0.commentIDs.contains(anchor) }) {
-      target = slide.id
-    } else if let previousIndex, !newSlides.isEmpty {
+      landOn = Self.openingCommentID(focus, in: comments)
+    } else if let anchor, items.contains(where: { $0.id == anchor }) {
+      landOn = anchor
+    } else {
+      keepsPlace = previousIndex != nil
+    }
+
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+
+    // The stream leads with a full-page video and the reader starts on it. That page is all they
+    // see, and the page a full pack begins with, so it goes up alone and its video starts
+    // loading now; the other comments are measured into the pages behind it after that.
+    if slides.isEmpty, outgoing.isEmpty, let first = comments.first, first.isPortraitVideo,
+      landOn == nil || landOn == first.id
+    {
+      let opening = ExpressCommentSlide.reel(commentID: first.id)
+      let rest = Array(items.dropFirst())
+      // Owed before the page goes up: publishing it can set off another pack on the spot (the
+      // change is announced before `slides` holds the page, so that pack also finds no pages),
+      // and that pack's own pages must not be replaced by this, older, promise.
+      pendingRest = { [weak self] in
+        guard let self else { return false }
+        // A stream of one video: nothing goes behind it.
+        if rest.isEmpty { return true }
+        guard self.packGeneration == generation else {
+          Logger.module.info(
+            "Express reel: pages behind the opening video dropped (pack \(generation, privacy: .public), now \(self.packGeneration, privacy: .public))"
+          )
+          return false
+        }
+        let behind = packItems(rest)
+        withTransaction(transaction) { self.slides += behind }
+        Logger.module.info(
+          "Express reel: \(behind.count, privacy: .public) pages packed behind the opening video, \(self.slides.count, privacy: .public) in all"
+        )
+        return true
+      }
+      withTransaction(transaction) {
+        slides = [opening]
+        currentSlideID = opening.id
+      }
+      Logger.module.info(
+        "Express reel: opening video page up alone (pack \(generation, privacy: .public)), \(rest.count, privacy: .public) comments to pack behind it"
+      )
+      return
+    }
+
+    let newSlides = packItems(items)
+    let target: String?
+    if let landOn {
+      target = newSlides.first { $0.commentIDs.contains(landOn) }?.id ?? newSlides.first?.id
+    } else if keepsPlace, let previousIndex, !newSlides.isEmpty {
       // The card the reader was on went (a cancelled send): the page in the same place.
       target = newSlides[min(previousIndex, newSlides.count - 1)].id
     } else {
       target = newSlides.first?.id
     }
-    var transaction = Transaction()
-    transaction.disablesAnimations = true
     withTransaction(transaction) {
       slides = newSlides
       currentSlideID = target
     }
+    Logger.module.info(
+      "Express reel: packed \(items.count, privacy: .public) comments into \(newSlides.count, privacy: .public) pages"
+    )
+  }
+
+  /// Adds the pages behind an opening video page that went up alone, unless another pack has
+  /// replaced the pages since. The pages already up stay as they are, so the opening video keeps
+  /// its player.
+  ///
+  /// Returns true when the stream still shows nothing but the opening video page with no pages
+  /// on their way: it is forgotten as packed, and the caller packs again (the whole stream, as
+  /// the page is up), so the reader is never left on a stream that won't scroll.
+  @discardableResult
+  func packRest() -> Bool {
+    let rest = pendingRest
+    pendingRest = nil
+    if rest?() == true { return false }
+    guard pendingRest == nil, slides.count == 1, case .reel = slides[0] else { return false }
+    packedKey = nil
+    return true
   }
 }
 
@@ -287,6 +387,17 @@ struct ExpressCommentsReelScreen: View {
   /// Videos whose size has been looked up, so newly arrived comments are probed once.
   @State private var probedVideoIDs: Set<String> = []
   @FocusState private var composerFocused: Bool
+  /// The post's full-screen video over the reel, and the app in front, for the take views.
+  @ObservedObject private var postViewer = ExpressPostViewerPresence.shared
+  @ObservedObject private var feedSession = ExpressFeedSession.shared
+  /// The video pages' player and the text pages' muted video, as `ExpressTakeViews` hears them.
+  @State private var reelPlayObserver = ExpressTakePlayObserver()
+  @State private var inlinePlayObserver = ExpressTakePlayObserver()
+  /// The first-launch walkthrough's video step and bonus tip over these takes.
+  @StateObject private var walkthrough = ExpressWalkthroughReel()
+  /// Whether the reader is moving the pager, for the "Add your take" pills. Held, not observed:
+  /// only the pills watch it.
+  @State private var reelScroll = ExpressReelScrollState()
 
   /// The hashtag, or a social search stream's own title (the quoted search, or the takes' topic).
   private var title: String {
@@ -324,6 +435,35 @@ struct ExpressCommentsReelScreen: View {
   }
 
   var body: some View {
+    walkthroughLayer
+      // Take views (`ExpressTakeViews`). Kept apart from `reelContent`: as one `.onChange` chain
+      // the body was more than the type checker could solve (it ran for days).
+      .onChange(of: takesCovered) { syncTakeViews(.other) }
+      .onChange(of: playback.currentID) { followTakePlayers() }
+      .onChange(of: playback.generation) { followTakePlayers() }
+      .onChange(of: inlineVideos.currentID) { followTakePlayers() }
+      .onChange(of: inlineVideos.isPlaying) { followTakePlayers() }
+  }
+
+  /// The walkthrough over the reel, apart from `reelContent` for the type checker's sake.
+  private var walkthroughLayer: some View {
+    reelContent
+      .modifier(ExpressWalkthroughReelHooks(walkthrough: walkthrough, context: walkthroughContext))
+  }
+
+  /// The stream as the walkthrough needs it (Android's `WalkthroughReel.Host`).
+  private var walkthroughContext: ExpressWalkthroughReel.Context {
+    ExpressWalkthroughReel.Context(
+      slideID: pager.currentSlideID,
+      reelAnchor: pager.currentSlide?.reelCommentID,
+      // The reaction picker is a sheet here, a dialog on Android: both cover the reel.
+      isCovered: takesCovered || reactingTo != nil,
+      isActive: isVisible,
+      hashtag: model.streamTitle ?? model.hashtag.map { "#\($0)" }
+    )
+  }
+
+  private var reelContent: some View {
     ZStack(alignment: .top) {
       // Pages fill the sheet whatever its insets: a top inset briefly appears after the replies
       // screen pops, and resizing the pager would leave it between pages.
@@ -370,8 +510,12 @@ struct ExpressCommentsReelScreen: View {
       reportNewTakesViewed()
       model.markNewSeen(pager.commentIDsBeforeCurrent)
       updatePlayback()
+      syncTakeViews(.nextTake)
     }
-    .onChange(of: pager.slides) { updatePlayback() }
+    .onChange(of: pager.slides) {
+      updatePlayback()
+      syncTakeViews(.nextTake)
+    }
     .onChange(of: isBlocked) {
       playback.isBlocked = isBlocked
       inlineVideos.isHeld = isBlocked
@@ -400,12 +544,15 @@ struct ExpressCommentsReelScreen: View {
       isVisible = true
       playback.isBlocked = isBlocked
       inlineVideos.isHeld = isBlocked
+      syncTakeViews(.other)
+      followTakePlayers()
     }
     .onDisappear {
       // The replies screen was pushed, or the sheet closed.
       isVisible = false
       playback.isBlocked = true
       inlineVideos.isHeld = true
+      syncTakeViews(.other)
     }
     .sheet(item: $reactingTo) { comment in
       ExpressReactionPicker(comment: comment) { emoji in
@@ -422,6 +569,22 @@ struct ExpressCommentsReelScreen: View {
 
   private var isBlocked: Bool {
     !isVisible || reactingTo != nil || videoViewer != nil || take.isOpen || shareSheet.isPresented
+  }
+
+  /// The takes on the page aren't being seen (Android's `syncTakeViews` cover): the reel is
+  /// hidden, something covers it (a video full screen, the take sheet, the share sheet), or the
+  /// app is away. The reaction picker leaves the take in view.
+  private var takesCovered: Bool {
+    !isVisible || videoViewer != nil || take.isOpen || shareSheet.isPresented || postViewer.isOpen
+      || !feedSession.isInFront
+  }
+
+  /// The story these takes are on; nil for a web page's comments or takes from several posts.
+  private var storyID: String? {
+    guard !model.isTakesStream, case .post(let id, _) = model.rootTarget,
+      ExpressFeedEvents.isObjectID(id)
+    else { return nil }
+    return id
   }
 
   private var packSignature: [String] {
@@ -462,11 +625,15 @@ struct ExpressCommentsReelScreen: View {
               ExpressReelPageSync(
                 pageHeight: size.height,
                 slideIDs: pager.slides.map(\.id),
-                currentID: $pager.currentSlideID
+                currentID: $pager.currentSlideID,
+                onPhase: { phase in
+                  reelScroll.phaseChanged(phase)
+                  walkthrough.scrollPhaseChanged(phase, context: walkthroughContext)
+                }
               )
             )
+            .modifier(ExpressWalkthroughReelScrollLock(walkthrough: walkthrough))
             .scrollIndicators(.hidden)
-            .expressCountsCommentScrolls()
             .onChange(of: size) {
               // Paging doesn't re-snap when the pages change height; put the page back.
               if let id = pager.currentSlideID {
@@ -487,13 +654,14 @@ struct ExpressCommentsReelScreen: View {
     let byID = commentsByID
     let jobs = outgoingByRowID
     switch slide {
-    case .text(let ids, let peekID):
+    case .text(let ids, let peekID, let peekHeight):
       ExpressReelTextPage(
         rows: ids.compactMap { id -> ExpressReelRow? in
           if let job = jobs[id] { return .outgoing(job) }
           return byID[id].map { .comment($0) }
         },
         peekReel: peekID.flatMap { byID[$0] },
+        peekHeight: peekHeight,
         layout: layout,
         expandedIDs: $pager.expandedIDs,
         justPostedIDs: uploads.justPostedIDs,
@@ -502,7 +670,8 @@ struct ExpressCommentsReelScreen: View {
         onOpenVideo: { videoViewer = ExpressVideoItem(url: $0) },
         autoplay: inlineVideos,
         onReply: onOpenReplies,
-        burstEvent: model.reactionAdded
+        burstEvent: model.reactionAdded,
+        onNotInterested: { comment in ExpressTakeNotInterested.action(for: comment, in: model) }
       )
     case .reel(let id):
       if let comment = byID[id] {
@@ -512,6 +681,7 @@ struct ExpressCommentsReelScreen: View {
           isCurrent: slide.id == pager.currentSlideID,
           showsTakeLabel: reelOrdinal(of: index) % 3 == 0,
           canAddTake: !model.isTakesStream,
+          scroll: reelScroll,
           seen: model.streamNumber(pager.seen(through: index, total: model.comments.count)),
           previousSeen: model.streamNumber(pager.previousSeen),
           total: model.comments.count,
@@ -520,15 +690,55 @@ struct ExpressCommentsReelScreen: View {
           burstEvent: model.reactionAdded,
           karma: karma,
           playback: playback,
+          walkthroughNudge: walkthrough.nudge,
+          walkthroughAnchors: walkthrough.anchors,
+          reportsToWalkthrough: slide.id == pager.currentSlideID && walkthrough.wantsAnchors,
+          holdsProgress: slide.id == pager.currentSlideID && walkthrough.holdsProgress,
           onClose: close,
-          onReact: { emoji in Task { await model.react(to: comment, with: emoji) } },
+          onReact: { emoji in
+            // The bonus tip points at the chips: a tap on one works, and the tip goes.
+            walkthrough.railTapped()
+            Task { await model.react(to: comment, with: emoji) }
+          },
           onPickReaction: { reactingTo = comment },
-          onReply: { onOpenReplies(comment) },
-          onAddTake: requestComposer
+          onReply: {
+            walkthrough.railTapped()
+            onOpenReplies(comment)
+          },
+          onAddTake: requestComposer,
+          onNotInterested: ExpressTakeNotInterested.action(for: comment, in: model)
         )
+        .overlay(alignment: .bottom) {
+          walkthroughPeek(after: index, isCurrent: slide.id == pager.currentSlideID, byID: byID)
+        }
       } else {
         Color(expressARGB: 0xFF20_2124)
       }
+    }
+  }
+
+  /// The top of the next page, just below the current video page, which step 4's nudge lifts
+  /// into view (Android lifts the pager's rows, the next page's with them). A video page shows
+  /// its poster; a text page its background.
+  @ViewBuilder private func walkthroughPeek(
+    after index: Int,
+    isCurrent: Bool,
+    byID: [String: ExpressComment]
+  ) -> some View {
+    if isCurrent, walkthrough.isNudging, index + 1 < pager.slides.count {
+      Group {
+        if let nextID = pager.slides[index + 1].reelCommentID, let next = byID[nextID] {
+          ExpressReelPeekStrip(comment: next, pageSize: layout.size, cornerRadius: 0)
+        } else {
+          Color(ExpressColors.commentsBackground)
+        }
+      }
+      .frame(height: ExpressWalkthroughMotion.s4Lift + ExpressWalkthroughMotion.s4Overshoot + 4)
+      // Hangs below the page, out of sight until the page lifts.
+      .alignmentGuide(.bottom) { dimensions in dimensions[.top] }
+      .modifier(ExpressWalkthroughLift(nudge: walkthrough.nudge))
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
     }
   }
 
@@ -684,6 +894,8 @@ struct ExpressCommentsReelScreen: View {
 
   private func close() {
     composerFocused = false
+    // The takes on screen leave with the sheet, by "back".
+    if let storyID { ExpressCommentsVisit.setClosing(postID: storyID, true) }
     playback.releaseAll()
     inlineVideos.choose(nil, url: nil)
     onClose()
@@ -691,33 +903,75 @@ struct ExpressCommentsReelScreen: View {
 
   // MARK: Loading, packing, playback
 
+  /// Longest the first pack waits for the sizes of the videos it opens on, so a portrait video
+  /// gets its own page from the very first frame instead of showing as a card and moving a beat
+  /// later. The skeleton covers the wait. Kept short because the comments come with most sizes
+  /// (from the API, or found before and kept across launches), so only an old video never seen
+  /// here is waited on at all (Android's `INITIAL_PROBE_WAIT_MS`).
+  private static let initialProbeWait: TimeInterval = 0.3
+
+  /// How far either side of the opening comment a video still changes the opening page: a
+  /// page's worth of cards plus the packer's lookahead, which pulls later ones forward. Videos
+  /// further out are sized in the background and re-pack without moving the reader (Android's
+  /// `OPENING_PAGE_REACH`).
+  private static let openingPageReach =
+    ExpressCommentPacker.maxRowsPerPage + ExpressCommentPacker.lookahead
+
   private func start() async {
     if model.comments.isEmpty {
       await model.load()
     }
-    // Like Android, the first pack waits up to 2 s for video sizes; later ones re-pack.
-    await withTaskGroup(of: Bool.self) { group in
-      group.addTask { await probeVideoSizes(); return true }
-      group.addTask {
-        try? await Task.sleep(nanoseconds: 2_000_000_000)
-        return false
+    // Sizes from the API land with the comments and found ones within moments, so those
+    // portrait videos get their page in the first pack. Unknown videos near the opening comment
+    // hold it briefly (and are probed first); the rest re-pack as their sizes land (Android's
+    // `resolveVideoOrientations`).
+    let opening = openingCommentIndex
+    await withTaskGroup(of: Void.self) { group in
+      group.addTask { await probeVideoSizes(around: opening) }
+      // Back from the replies screen the pages are up already: nothing to hold.
+      let deadline = Date().addingTimeInterval(Self.initialProbeWait)
+      while !readyToPack, !Task.isCancelled, Date() < deadline,
+        !openingVideosSized(around: opening)
+      {
+        try? await Task.sleep(nanoseconds: 20_000_000)
       }
-      let probeFinishedFirst = await group.next() ?? false
       readyToPack = true
       repack()
-      if probeFinishedFirst {
-        group.cancelAll()
-      }
     }
   }
 
-  private func probeVideoSizes() async {
-    let unknown = model.comments.compactMap { comment -> (String, URL)? in
-      guard let url = comment.videoURL, comment.mediaWidth == 0 || comment.mediaHeight == 0,
-        !probedVideoIDs.contains(comment.id)
-      else { return nil }
-      return (comment.id, url)
+  /// The comment the stream opens on: where it was asked to open (a notification, a feed card's
+  /// new takes, a social search stream's place), else the first.
+  private var openingCommentIndex: Int {
+    guard let focus = model.focusCommentID,
+      let id = ExpressReelPager.openingCommentID(focus, in: model.comments)
+    else { return 0 }
+    return model.comments.firstIndex { $0.id == id } ?? 0
+  }
+
+  /// Every video close enough to the opening comment to change the opening page has its size.
+  private func openingVideosSized(around opening: Int) -> Bool {
+    let comments = model.comments
+    let low = max(0, opening - Self.openingPageReach + 1)
+    let high = min(comments.count, opening + Self.openingPageReach)
+    guard low < high else { return true }
+    return comments[low..<high].allSatisfy { comment in
+      comment.videoURL == nil || (comment.mediaWidth > 0 && comment.mediaHeight > 0)
     }
+  }
+
+  /// Looks up the sizes the comments came without: found ones first, then probes, nearest to
+  /// the `around` comment first.
+  private func probeVideoSizes(around opening: Int = 0) async {
+    let unknown = model.comments.enumerated()
+      .compactMap { index, comment -> (index: Int, id: String, url: URL)? in
+        guard let url = comment.videoURL, comment.mediaWidth == 0 || comment.mediaHeight == 0,
+          !probedVideoIDs.contains(comment.id)
+        else { return nil }
+        return (index, comment.id, url)
+      }
+      .sorted { abs($0.index - opening) < abs($1.index - opening) }
+      .map { ($0.id, $0.url) }
     guard !unknown.isEmpty else { return }
     probedVideoIDs.formUnion(unknown.map(\.0))
     var cached: [String: CGSize] = [:]
@@ -773,6 +1027,16 @@ struct ExpressCommentsReelScreen: View {
       anchor: anchor,
       renamed: renamedSends
     )
+    if pager.holdsRestOfPack {
+      // The stream opens on a video page, which went up alone: its player starts loading now,
+      // and the other comments are measured into the pages behind it after the coming frame
+      // (Android's `packBehindOpeningReel`, posted after the autoplay).
+      updatePlayback()
+      Task { @MainActor in
+        try? await Task.sleep(nanoseconds: 16_000_000)
+        if pager.packRest() { repack() }
+      }
+    }
   }
 
   private func updatePlayback() {
@@ -785,7 +1049,7 @@ struct ExpressCommentsReelScreen: View {
     // Android's `attemptAutoplay`: on a text page the first video card plays, muted and looping
     // (the page's sound button turns it up); leaving the page stops it. A comment with several
     // files shows tiles instead, which don't play.
-    if case .text(let ids, _) = pager.slides[index],
+    if case .text(let ids, _, _) = pager.slides[index],
       let first = ids.lazy.compactMap({ byID[$0] }).first(where: { $0.videoURL != nil && $0.attachments.count <= 1 })
     {
       inlineVideos.choose(first.id, url: first.videoURL)
@@ -798,9 +1062,53 @@ struct ExpressCommentsReelScreen: View {
       else { return nil }
       return (id, url)
     }
-    let neighbours = [index - 1, index + 1].compactMap(video(at:))
+    // The next page first: from a text page, the one the reader is likelier to swipe to gets the
+    // head start (`ExpressReelPlayback`).
+    let neighbours = [index + 1, index - 1].compactMap(video(at:))
     let current = video(at: index)
     playback.activate(current?.id, url: current?.url, neighbours: neighbours)
+  }
+
+  // MARK: Take views
+
+  /// Tells `ExpressTakeViews` which of the story's takes are on screen now: the current page's,
+  /// unless something covers the reel or it isn't showing (Android's `syncTakeViews`). Takes
+  /// that leave end with `endedBy`; covered, with "other", or "back" as the sheet closes. Also
+  /// notes how deep into the takes the reader has got, for the story's `comments_open`.
+  private func syncTakeViews(_ endedBy: ExpressTakeViews.EndedBy) {
+    guard let storyID else { return }
+    let covered = takesCovered
+    var onScreen: [ExpressTakeViews.Take] = []
+    if !covered, let index = pager.currentIndex, pager.slides.indices.contains(index) {
+      let byID = commentsByID
+      for id in pager.slides[index].commentIDs {
+        guard let comment = byID[id] else { continue }
+        onScreen.append(
+          ExpressTakeViews.Take(
+            id: comment.id,
+            slot: ExpressFeedSlot.forTake(comment.id),
+            isVideo: comment.videoURL != nil
+          )
+        )
+      }
+      let total = model.comments.count
+      if total > 0 {
+        let seen = pager.seen(through: index, total: total)
+        ExpressCommentsVisit.noteScrollDepth(postID: storyID, depth: Double(seen) / Double(total))
+      }
+    }
+    let ended: ExpressTakeViews.EndedBy =
+      covered ? (ExpressCommentsVisit.isClosing(postID: storyID) ? .back : .other) : endedBy
+    ExpressTakeViews.sync(postID: storyID, onScreen: onScreen, endedBy: ended)
+  }
+
+  /// Follows the players of the takes on screen: the video page's, and the text page's muted one.
+  private func followTakePlayers() {
+    guard storyID != nil else { return }
+    let reelID = playback.currentID
+    reelPlayObserver.follow(reelID.flatMap { playback.player(for: $0) }, takeID: reelID)
+    let inlineID = inlineVideos.currentID
+    inlinePlayObserver.follow(inlineID == nil ? nil : inlineVideos.player, takeID: inlineID)
   }
 }
 
@@ -847,20 +1155,36 @@ private struct ExpressReelPageSync: ViewModifier {
   let pageHeight: CGFloat
   let slideIDs: [String]
   @Binding var currentID: String?
+  /// Every phase change, after the page at rest is corrected (the first-launch walkthrough tells
+  /// the reader's drag from the pager coming to rest by these).
+  var onPhase: @MainActor (ExpressWalkthroughReel.ScrollPhase) -> Void = { _ in }
 
   func body(content: Content) -> some View {
     if #available(iOS 18.0, *) {
       content.onScrollPhaseChange { _, newPhase, context in
-        guard newPhase == .idle, pageHeight > 0, !slideIDs.isEmpty else { return }
-        let geometry = context.geometry
-        let offset = geometry.contentOffset.y + geometry.contentInsets.top
-        let index = min(max(Int((offset / pageHeight).rounded()), 0), slideIDs.count - 1)
-        if currentID != slideIDs[index] {
-          currentID = slideIDs[index]
+        if newPhase == .idle, pageHeight > 0, !slideIDs.isEmpty {
+          let geometry = context.geometry
+          let offset = geometry.contentOffset.y + geometry.contentInsets.top
+          let index = min(max(Int((offset / pageHeight).rounded()), 0), slideIDs.count - 1)
+          if currentID != slideIDs[index] {
+            currentID = slideIDs[index]
+          }
         }
+        onPhase(Self.phase(newPhase))
       }
     } else {
       content
+    }
+  }
+
+  @available(iOS 18.0, *)
+  private static func phase(_ phase: ScrollPhase) -> ExpressWalkthroughReel.ScrollPhase {
+    switch phase {
+    case .idle: return .idle
+    case .tracking: return .touching
+    case .interacting: return .dragging
+    case .decelerating, .animating: return .settling
+    @unknown default: return .settling
     }
   }
 }
@@ -879,12 +1203,15 @@ private enum ExpressReelRow: Identifiable {
 }
 
 /// A page of comment cards, top-aligned under the header. A card's "More" expands it in place
-/// and lets the page scroll. Before a video page, the bottom strip shows the top of that video.
+/// and lets the page scroll. Before a video page, a strip in the room the cards left at the
+/// bottom shows the top of that video.
 /// The reader's sends show here as "You" cards (sending, or failed with Retry and Cancel), and a
 /// comment that has just arrived wears "You" and the accent outline for a few seconds.
 private struct ExpressReelTextPage: View {
   let rows: [ExpressReelRow]
   let peekReel: ExpressComment?
+  /// The strip's height: the room the cards left, up to 15% of the page (the packer's).
+  let peekHeight: CGFloat
   let layout: ExpressReelPager.Layout
   @Binding var expandedIDs: Set<String>
   var justPostedIDs: Set<String> = []
@@ -896,6 +1223,8 @@ private struct ExpressReelTextPage: View {
   /// A card's Reply link and ⋮ → Reply.
   var onReply: (ExpressComment) -> Void
   var burstEvent: ExpressCommentsListModel.ReactionAdded?
+  /// A take's ⋮ → "Not interested", when it offers it.
+  var onNotInterested: (ExpressComment) -> (() -> Void)? = { _ in nil }
 
   var body: some View {
     let hasExpanded = rows.contains { row in
@@ -920,7 +1249,8 @@ private struct ExpressReelTextPage: View {
                 autoplay: autoplay,
                 burstEvent: burstEvent,
                 onReply: { onReply(comment) },
-                isJustPosted: justPostedIDs.contains(comment.id)
+                isJustPosted: justPostedIDs.contains(comment.id),
+                onNotInterested: onNotInterested(comment)
               )
               .padding(.horizontal, 16)
             case .outgoing(let job):
@@ -930,7 +1260,7 @@ private struct ExpressReelTextPage: View {
           }
         }
         .padding(.top, layout.headerHeight + 8)
-        .padding(.bottom, hasExpanded && peekReel != nil ? layout.peekHeight + 8 : 8)
+        .padding(.bottom, hasExpanded && peekReel != nil ? peekHeight + 8 : 8)
         .frame(maxWidth: .infinity, alignment: .top)
         // Without bounce, a drag that starts at the text's end moves the pager instead
         // (Android's `SlideScrollHost` hand-off).
@@ -940,9 +1270,9 @@ private struct ExpressReelTextPage: View {
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .padding(.bottom, layout.composerHeight)
-      if let peekReel {
+      if let peekReel, peekHeight > 0 {
         ExpressReelPeekStrip(comment: peekReel, pageSize: layout.size)
-          .frame(height: layout.peekHeight)
+          .frame(height: peekHeight)
           .padding(.bottom, layout.composerHeight)
       }
     }
@@ -953,11 +1283,16 @@ private struct ExpressReelTextPage: View {
 /// poster, or for a video without one (a fresh upload) its opening frame, as Android's strip
 /// draws (`CommentVideoFrames`).
 private struct ExpressReelPeekStrip: View {
+  /// The strip's top corners (Android's `be_reel_peek_corner_radius`).
+  static let standardCornerRadius: CGFloat = 16
+
   let comment: ExpressComment
   let pageSize: CGSize
+  /// The strip's top corners; the walkthrough's peek under a lifted page has none.
+  var cornerRadius: CGFloat = Self.standardCornerRadius
 
   var body: some View {
-    let shape = UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16)
+    let shape = UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
     let mode: ContentMode = comment.reelFillsPage ? .fill : .fit
     Color(expressARGB: 0xFF20_2124)
       .overlay(alignment: .top) {
@@ -1006,6 +1341,8 @@ private struct ExpressReelVideoPage: View {
   let showsTakeLabel: Bool
   /// The "Add your take" pill; not on a stream of takes from several posts.
   var canAddTake = true
+  /// The pager moving, which holds the pill's opening until it is at rest again.
+  let scroll: ExpressReelScrollState
   let seen: Int
   let previousSeen: Int
   let total: Int
@@ -1014,11 +1351,21 @@ private struct ExpressReelVideoPage: View {
   var burstEvent: ExpressCommentsListModel.ReactionAdded?
   @ObservedObject var karma: ExpressKarmaModel
   @ObservedObject var playback: ExpressReelPlayback
+  /// The first-launch walkthrough's step 4 nudge, which lifts the video, its caption and rail
+  /// while this is the current page (only the lift's own modifiers watch it).
+  let walkthroughNudge: ExpressWalkthroughNudge
+  /// Where the walkthrough's ring and tip find the hashtag, stream position, chips and reply.
+  let walkthroughAnchors: ExpressWalkthroughReelAnchors
+  var reportsToWalkthrough = false
+  /// Step 4 keeps the stream position showing under the hashtag.
+  var holdsProgress = false
   var onClose: () -> Void
   var onReact: (String) -> Void
   var onPickReaction: () -> Void
   var onReply: () -> Void
   var onAddTake: () -> Void
+  /// ⋮ → "Not interested" in the story, from this take (`ExpressTakeNotInterested`).
+  var onNotInterested: (() -> Void)? = nil
 
   @State private var captionExpanded = false
   @StateObject private var burst = ExpressEmojiBurstEngine()
@@ -1038,12 +1385,10 @@ private struct ExpressReelVideoPage: View {
 
   var body: some View {
     ZStack {
-      Color.black
-      poster
-      ExpressReelPlayerView(playback: playback, commentID: comment.id, fills: comment.reelFillsPage)
+      media
       scrims
       if isPlayingHere && playback.isPaused {
-        playButton
+        playButton.modifier(walkthroughLift)
       }
       if isPlayingHere && playback.isFastForwarding {
         fastForwardBadge
@@ -1059,8 +1404,9 @@ private struct ExpressReelVideoPage: View {
     .overlay(alignment: .topTrailing) {
       if canAddTake {
         ExpressReelTakeBubble(
-          startsExpanded: showsTakeLabel,
+          opensWithLabel: showsTakeLabel,
           isCurrent: isCurrent,
+          scroll: scroll,
           foldSignal: karmaRunHere,
           onTap: onAddTake
         )
@@ -1068,12 +1414,13 @@ private struct ExpressReelVideoPage: View {
         .padding(.trailing, 12)
       }
     }
-    .overlay(alignment: .bottomLeading) { commentBlock }
-    .overlay(alignment: .bottomTrailing) { rail }
+    .overlay(alignment: .bottomLeading) { commentBlock.modifier(walkthroughLift) }
+    .overlay(alignment: .bottomTrailing) { rail.modifier(walkthroughLift) }
     .overlay(alignment: .bottom) {
       ExpressReelTimeline(playback: playback, isActive: isPlayingHere)
         .padding(.horizontal, 12)
         .padding(.bottom, 8 + bottomInset)
+        .modifier(walkthroughLift)
     }
     // The burst fills the whole page, over everything.
     .overlay { ExpressEmojiBurstView(engine: burst) }
@@ -1099,6 +1446,21 @@ private struct ExpressReelVideoPage: View {
         reduceMotion: reduceMotion
       )
     }
+  }
+
+  /// The video and what is under it, which step 4's nudge lifts as the reader's swipe would.
+  private var media: some View {
+    ZStack {
+      Color.black
+      poster
+      ExpressReelPlayerView(playback: playback, commentID: comment.id, fills: comment.reelFillsPage)
+    }
+    .modifier(walkthroughLift)
+  }
+
+  /// Step 4's lift, on the current page only; the hashtag, stream position and scrims stay put.
+  private var walkthroughLift: ExpressWalkthroughLift {
+    ExpressWalkthroughLift(nudge: walkthroughNudge, isActive: isCurrent)
   }
 
   /// The poster under the player. It's an overlay on a page-sized base: a filled image in a
@@ -1214,6 +1576,12 @@ private struct ExpressReelVideoPage: View {
           .foregroundColor(Color(expressARGB: 0xB3FF_FFFF))
           .lineLimit(1)
           .allowsHitTesting(false)
+          .expressWalkthroughReelAnchor(
+            .title,
+            take: comment.id,
+            to: walkthroughAnchors,
+            reporting: reportsToWalkthrough
+          )
       }
       .frame(height: 48)
       // Only the title row leaves room for the "Add your take" pill; the bar sits below the
@@ -1223,7 +1591,14 @@ private struct ExpressReelVideoPage: View {
         seen: seen,
         previousSeen: previousSeen,
         total: total,
-        isCurrent: isCurrent
+        isCurrent: isCurrent,
+        held: holdsProgress
+      )
+      .expressWalkthroughReelAnchor(
+        .progress,
+        take: comment.id,
+        to: walkthroughAnchors,
+        reporting: reportsToWalkthrough
       )
       .padding(.leading, 32)
       .padding(.trailing, 16)
@@ -1320,13 +1695,22 @@ private struct ExpressReelVideoPage: View {
 
   private var rail: some View {
     VStack(alignment: .trailing, spacing: 0) {
-      ForEach(Array(railReactions.enumerated()), id: \.element.emoji) { index, reaction in
-        reactionChip(reaction)
-          .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
-            burstOrigins[ExpressEmojiFamily.normalize(reaction.emoji)] = $0
-          }
-          .padding(.top, index == 0 ? 0 : 8)
+      // The chips together, for the walkthrough's bonus tip ring.
+      VStack(alignment: .trailing, spacing: 0) {
+        ForEach(Array(railReactions.enumerated()), id: \.element.emoji) { index, reaction in
+          reactionChip(reaction)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
+              burstOrigins[ExpressEmojiFamily.normalize(reaction.emoji)] = $0
+            }
+            .padding(.top, index == 0 ? 0 : 8)
+        }
       }
+      .expressWalkthroughReelAnchor(
+        .chips,
+        take: comment.id,
+        to: walkthroughAnchors,
+        reporting: reportsToWalkthrough
+      )
       Button(action: onPickReaction) {
         Image(systemName: "face.smiling")
           .font(.system(size: 22))
@@ -1361,6 +1745,12 @@ private struct ExpressReelVideoPage: View {
         .foregroundColor(.white)
         .frame(width: 44, height: 46)
       }
+      .expressWalkthroughReelAnchor(
+        .reply,
+        take: comment.id,
+        to: walkthroughAnchors,
+        reporting: reportsToWalkthrough
+      )
       .padding(.top, 16)
       .accessibilityLabel(comment.commentCount == 1 ? "1 reply" : "\(comment.commentCount) replies")
       // Logs Android's share event and shares its message (`ExpressCommentShare`).
@@ -1384,6 +1774,11 @@ private struct ExpressReelVideoPage: View {
             ExpressCommentCopy.copy(comment, toast: toast)
           } label: {
             Label("Copy text", systemImage: "doc.on.doc")
+          }
+        }
+        if let onNotInterested {
+          Button(action: onNotInterested) {
+            Label("Not interested", systemImage: "hand.thumbsdown")
           }
         }
       } label: {
@@ -1437,9 +1832,16 @@ private struct ExpressReelStreamProgress: View {
   let previousSeen: Int
   let total: Int
   let isCurrent: Bool
+  /// The first-launch walkthrough's step 4: the row stays up under the hashtag while it shows,
+  /// and fades as usual once let go (Android's `setHeld`).
+  var held = false
 
   @State private var shown = 0
   @State private var visible = false
+  /// `held` as of now, for the showing already under way.
+  @State private var isHeld = false
+  /// The showing reached its fade-out while held, so letting go fades it.
+  @State private var waitsForRelease = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -1466,7 +1868,9 @@ private struct ExpressReelStreamProgress: View {
     .frame(height: 16)
     .opacity(visible ? 1 : 0)
     .accessibilityHidden(true)
+    .onChange(of: held, initial: true) { (_: Bool, held: Bool) in holdChanged(held) }
     .task(id: isCurrent) {
+      waitsForRelease = false
       guard isCurrent, total > 0 else {
         withAnimation(.easeOut(duration: 0.15)) { visible = false }
         return
@@ -1480,24 +1884,89 @@ private struct ExpressReelStreamProgress: View {
       }
       try? await Task.sleep(nanoseconds: 2_100_000_000)
       guard !Task.isCancelled else { return }
+      if isHeld {
+        waitsForRelease = true
+        return
+      }
+      withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 0.4)) { visible = false }
+    }
+  }
+
+  /// Held, the row comes up if it isn't showing; let go after its usual time, it fades.
+  private func holdChanged(_ held: Bool) {
+    isHeld = held
+    if held {
+      guard isCurrent, total > 0, !visible else { return }
+      shown = seen
+      withAnimation(.timingCurve(0.33, 1, 0.68, 1, duration: 0.25)) { visible = true }
+      // No showing is under way to fade it later: it fades on release.
+      waitsForRelease = true
+    } else if waitsForRelease {
+      waitsForRelease = false
       withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 0.4)) { visible = false }
     }
   }
 }
 
-/// "Add your take": expanded on every third video page, folding to a round plus button 1.2 s
-/// after the page settles.
+/// Whether the reader is moving the reel's pager, from the iOS 18 scroll phases (earlier systems
+/// never report it). Only the "Add your take" pills observe it, so a swipe doesn't redraw the
+/// whole screen. Changed on the main thread only (the pager's scroll phases); not main-actor
+/// bound, so the screen can hold one in `@State`.
+final class ExpressReelScrollState: ObservableObject {
+  /// A drag, or the pager coming to rest after one (Android's `SCROLL_STATE_DRAGGING` until
+  /// `SCROLL_STATE_IDLE`). A finger that only touches doesn't count.
+  @Published private(set) var isMoving = false
+
+  func phaseChanged(_ phase: ExpressWalkthroughReel.ScrollPhase) {
+    let moving = phase == .dragging || phase == .settling
+    if moving != isMoving { isMoving = moving }
+  }
+}
+
+/// "Add your take" (Android's `ReelTakeBubble`): a 36 pt pill holding a plus in a white circle.
+/// Every video page lands with the circle. On every third one the pill then opens to its label
+/// once the stream position under the hashtag has faded, 2.8 s after the page settles, and folds
+/// back to the circle 1.2 s later; both moves take 0.6 s with the right edge in place. With
+/// Reduce Motion it stays folded.
 private struct ExpressReelTakeBubble: View {
-  let startsExpanded: Bool
+  /// From the page settling to the pill opening: the stream position (0.25 s in, 2.3 s from
+  /// the page settling to its fade-out, 0.4 s fading) has gone by then.
+  private static let openDelay: UInt64 = 2_800_000_000
+  /// From opening to folding back: the 0.6 s move, then 1.2 s with the label showing.
+  private static let foldDelay: UInt64 = 1_800_000_000
+  private static let move = Animation.timingCurve(0.645, 0.045, 0.355, 1, duration: 0.6)
+  /// The folded circle and the open pill (Android's 36 dp and `PILL_WIDTH_DP`).
+  private static let foldedWidth: CGFloat = 36
+  private static let openWidth: CGFloat = 146
+
+  /// This is every third video page, which owes the reader its label.
+  let opensWithLabel: Bool
   let isCurrent: Bool
-  /// Changes when "Karma earned" plays here; the pill folds at once to make way.
+  @ObservedObject var scroll: ExpressReelScrollState
+  /// Changes when "Karma earned" plays here; the pill folds at once to make way, and its label
+  /// doesn't show on this page after that.
   var foldSignal: UUID? = nil
   var onTap: () -> Void
 
   @State private var expanded = false
+  /// The label has shown on this page, or a Karma run took its turn.
+  @State private var labelDone = false
+  /// When the pill last opened, which starts its fold.
+  @State private var openedAt: Date?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  /// The page is the reader's and the pager is at rest on it.
+  private var isSettled: Bool { isCurrent && !scroll.isMoving }
+
+  /// The label is still to show on this page (Android's `mLabelOwed`).
+  private var labelOwed: Bool { opensWithLabel && !labelDone }
 
   var body: some View {
     Button(action: onTap) {
+      // As Android draws it: the pill at its current width from the right edge (the page
+      // overlay keeps that edge in place), the circle and label riding its left edge, and the
+      // pill clipping whatever lies past it, so the label is uncovered rather than faded in
+      // over the circle.
       HStack(spacing: 9) {
         Circle()
           .fill(.white)
@@ -1507,36 +1976,54 @@ private struct ExpressReelTakeBubble: View {
               .font(.system(size: 15, weight: .bold))
               .foregroundColor(Color(expressARGB: 0xFF1B_1B22))
           )
-        if expanded {
-          Text("Add your take")
-            .font(.system(size: 14, weight: .medium))
-            .foregroundColor(.white)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.trailing, 10)
-            .transition(.opacity)
-        }
+        Text("Add your take")
+          .font(.system(size: 14, weight: .medium))
+          .foregroundColor(.white)
+          .lineLimit(1)
+          .fixedSize()
       }
       .padding(3)
-      .frame(height: 36)
-      .background(
-        Capsule()
-          .fill(Color(expressARGB: 0x661E_2026))
-          .overlay(Capsule().stroke(Color(expressARGB: 0x38FF_FFFF), lineWidth: 1))
+      .frame(
+        width: expanded ? Self.openWidth : Self.foldedWidth,
+        height: 36,
+        alignment: .leading
       )
+      .background(Capsule().fill(Color(expressARGB: 0x661E_2026)))
+      .clipShape(Capsule())
+      .overlay(Capsule().stroke(Color(expressARGB: 0x38FF_FFFF), lineWidth: 1))
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Add your take")
-    .task(id: isCurrent) {
-      expanded = startsExpanded
-      guard isCurrent, startsExpanded else { return }
-      try? await Task.sleep(nanoseconds: 1_200_000_000)
+    // The page became, or stopped being, every third video page (comments arrived ahead of it):
+    // posed afresh, folded and owing its label if it now has one.
+    .onChange(of: opensWithLabel) { labelDone = false }
+    // The pager came to rest here. A pill still open (back on a page before its fold) folds now;
+    // a page owing its label opens once the stream position has gone. A drag away cancels an
+    // opening still to come, until the page settles again.
+    .task(id: isSettled) {
+      guard isSettled else { return }
+      if expanded {
+        withAnimation(Self.move) { expanded = false }
+      }
+      guard labelOwed, !reduceMotion else { return }
+      try? await Task.sleep(nanoseconds: Self.openDelay)
+      guard !Task.isCancelled, labelOwed else { return }
+      labelDone = true
+      withAnimation(Self.move) { expanded = true }
+      openedAt = Date()
+    }
+    // The fold runs on its own clock, whether or not the reader moves on meanwhile.
+    .task(id: openedAt) {
+      guard openedAt != nil else { return }
+      try? await Task.sleep(nanoseconds: Self.foldDelay)
       guard !Task.isCancelled else { return }
-      withAnimation(.timingCurve(0.645, 0.045, 0.355, 1, duration: 0.6)) { expanded = false }
+      withAnimation(Self.move) { expanded = false }
     }
     .onChange(of: foldSignal) { _, signal in
-      guard signal != nil, expanded else { return }
-      withAnimation(.timingCurve(0.645, 0.045, 0.355, 1, duration: 0.6)) { expanded = false }
+      guard signal != nil else { return }
+      labelDone = true
+      guard expanded else { return }
+      withAnimation(Self.move) { expanded = false }
     }
   }
 }

@@ -126,6 +126,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     window.rootViewController = UIHostingController(rootView: LaunchScreen())
     window.makeKeyAndVisible()
     self.window = window
+    // UGC: the launch splash covers the browser from the first frame while it starts up.
+    ExpressSplash.showOnLaunch(in: windowScene, options: connectionOptions)
 
     let sceneState = SceneState(
       window: window,
@@ -226,6 +228,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         !pathURL.isFileURL
       {
         scene.browserViewController?.handleExpressIncomingURL(pathURL)
+        // A shared take or post (getugc.app/t/…) opens in the comments, not in a tab.
+        if scene.browserViewController?.openExpressShareLink(pathURL) == true { continue }
       }
 
       if case .url(let navigationPathURL, _) = routerpath, let pathURL = navigationPathURL,
@@ -601,6 +605,8 @@ extension SceneDelegate {
     if let url = userActivity.webpageURL {
       // getugc.app/refer?code=… attributes this install to the friend who shared it.
       scene.browserViewController?.handleExpressIncomingURL(url)
+      // A shared take or post (getugc.app/t/…) opens in the comments, not in a tab.
+      if scene.browserViewController?.openExpressShareLink(url) == true { return }
       switch UniversalLinkManager.universalLinkType(for: url, checkPath: false) {
       case .buyVPN:
         scene.browserViewController?.presentCorrespondingVPNViewController()

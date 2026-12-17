@@ -196,9 +196,17 @@ Serve it with `Content-Type: application/json`, over HTTPS, with **no redirect**
 
 Beta and Nightly builds use `com.discourse.browser.beta` and `com.discourse.browser.nightly`; add `59358QUB2T.com.discourse.browser.beta` / `.nightly` to `appIDs` to test with them.
 
-**Verify after publishing:** `curl -sI https://www.getugc.app/.well-known/apple-app-site-association` should answer `200` with `application/json`; Apple's CDN copy is at `https://app-site-association.cdn-apple.com/a/v1/www.getugc.app` (it can take a day to refresh).
+The same file is needed on every host whose links should open the app: `getugc.app`, and `www.browser.express` / `browser.express` for links shared before the move (each served directly, not through a redirect).
 
-The iOS share page for people **without** the app should send them to the App Store rather than Google Play once the app is listed: today `/view?id=` answers `307` to Google Play for every visitor.
+**Verify after publishing:** `curl -sI https://www.getugc.app/.well-known/apple-app-site-association` should answer `200` with `application/json`; Apple's CDN copy is at `https://app-site-association.cdn-apple.com/a/v1/www.getugc.app` (it can take a day to refresh). As of 2026-12-11 it answers `404` on `www.getugc.app` and `308` on `getugc.app`, so no link opens the iOS app yet.
+
+#### Shared posts and takes on iPhone
+
+The apps share `https://www.getugc.app/t/<postId>?take=<takeId>&by=<userId>` (a post alone has no `take`). With the app installed, the iOS app opens the post's comments on that take itself (it looks the link up with `GET /v1/public/share`, as Android does), so the page only matters to people without the app. Notes for the page:
+
+- **Install button.** iPhone visitors should go to the App Store once the app is listed; today the `/t/` page's button goes to Google Play (with the Android `referrer`) for every visitor. Old `/view?id=` links now `307` to the `/t/` page, which is right.
+- **No install referrer on iOS.** The App Store passes nothing to the app, and the app doesn't read the clipboard or match fingerprints for shares, so a fresh install can't open on the shared take by itself. The page can tell iPhone visitors to come back and tap the link again once the app is installed: the app counts the first share link that opens it within a day of installing as the share install (PostHog `referral_app_share_install`, `source: app_link`) and opens the take.
+- **"Open in the app" buttons.** Safari keeps a tap on a link to the host it is already showing, so a button on `www.getugc.app` linking to `www.getugc.app/t/…` never opens the app. Point such a button at the other host (`https://getugc.app/t/…`), whose association file must then be served without the redirect.
 
 ---
 

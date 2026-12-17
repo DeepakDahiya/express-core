@@ -52,6 +52,8 @@ final class ExpressListVideoAutoplay: ObservableObject {
   private var viewport: CGRect = .zero
   private(set) var player: AVQueuePlayer?
   private var looper: AVPlayerLooper?
+  /// Starts it as soon as half a second is in, as the reel's do (`ExpressVideoFastStart`).
+  private var fastStart: ExpressVideoFastStart?
   private var statusObservation: NSKeyValueObservation?
   private var pending: Task<Void, Never>?
 
@@ -144,6 +146,7 @@ final class ExpressListVideoAutoplay: ObservableObject {
 
   func stop() {
     statusObservation = nil
+    fastStart = nil
     looper?.disableLooping()
     looper = nil
     player?.pause()
@@ -201,6 +204,7 @@ final class ExpressListVideoAutoplay: ObservableObject {
       let playing = player.timeControlStatus == .playing
       DispatchQueue.main.async { self?.isPlaying = playing }
     }
+    fastStart = ExpressVideoFastStart(player: queue)
     try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
     player = queue
     currentID = best.id
@@ -227,6 +231,10 @@ final class ExpressListVideoAutoplay: ObservableObject {
 /// A video comment card in a list or on a reel text page: the poster with a play mark, playing
 /// muted in place when it's the chosen one, with Android's 28 pt sound button. A tap opens the
 /// full-screen viewer.
+///
+/// The card takes the preset nearest the video's shape (16:9, 4:3 or 1:1), and the video fits
+/// inside it whole, poster too: never cropped to fill the preset, with the card's background in
+/// any bars (Android's `CommentListAdapter`, `RESIZE_MODE_FIT`).
 struct ExpressInlineCommentVideo: View {
   let comment: ExpressComment
   let videoURL: URL
@@ -241,7 +249,7 @@ struct ExpressInlineCommentVideo: View {
       .frame(maxWidth: .infinity)
       .overlay {
         if let poster = comment.imageURL {
-          ExpressAnimatedImage(url: poster)
+          ExpressAnimatedImage(url: poster, contentMode: .scaleAspectFit)
         }
       }
       .overlay {
@@ -291,14 +299,14 @@ struct ExpressInlineCommentVideo: View {
   }
 }
 
-/// An `AVPlayerLayer` for a player that may change.
+/// An `AVPlayerLayer` for a player that may change. The video fits whole, with clear bars.
 struct ExpressPlayerLayerView: UIViewRepresentable {
   let player: AVPlayer?
 
   func makeUIView(context: Context) -> LayerView {
     let view = LayerView()
     view.isUserInteractionEnabled = false
-    view.playerLayer.videoGravity = .resizeAspectFill
+    view.playerLayer.videoGravity = .resizeAspect
     return view
   }
 

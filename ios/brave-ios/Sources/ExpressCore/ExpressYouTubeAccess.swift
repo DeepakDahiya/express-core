@@ -110,6 +110,14 @@ public enum ExpressReferralLink {
     host, "getugc.app", "www.browser.express", "browser.express",
   ]
 
+  /// Whether `host` is the website's, current or old, in any case (Android's
+  /// `ShareLinks.isWebsiteHost`). Shared takes and posts arrive on these too
+  /// (`ExpressShareLinks`).
+  public static func isWebsiteHost(_ host: String?) -> Bool {
+    guard let host else { return false }
+    return websiteHosts.contains(host.lowercased())
+  }
+
   public static func url(code: String) -> URL? {
     var components = URLComponents(string: "https://\(host)/refer")
     components?.queryItems = [URLQueryItem(name: "code", value: code)]
@@ -124,8 +132,7 @@ public enum ExpressReferralLink {
 
   /// The code in an incoming `getugc.app/refer?code=…` link, on any of the website's hosts.
   public static func code(in url: URL) -> String? {
-    guard let host = url.host?.lowercased(), websiteHosts.contains(host),
-      url.path.lowercased().hasPrefix("/refer")
+    guard isWebsiteHost(url.host), url.path.lowercased().hasPrefix("/refer")
     else { return nil }
     return URLComponents(url: url, resolvingAgainstBaseURL: false)?
       .queryItems?.first { $0.name == "code" }?.value.nonEmptyValue

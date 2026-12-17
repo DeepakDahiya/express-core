@@ -120,6 +120,12 @@ extension BrowserViewController: TabPolicyDecider {
       return .cancel
     }
 
+    // A website share link (getugc.app/t/…) followed in the tab in front opens the shared take
+    // in the app's comments instead of the web page (Express, Android's in-tab intercept).
+    if interceptExpressShareLink(requestURL, tab: tab, requestInfo: requestInfo) {
+      return .cancel
+    }
+
     // Universal links do not work if the request originates from the app, manual handling is required.
     if let mainDocURL = request.mainDocumentURL,
       let universalLink = UniversalLinkManager.universalLinkType(for: mainDocURL, checkPath: true),

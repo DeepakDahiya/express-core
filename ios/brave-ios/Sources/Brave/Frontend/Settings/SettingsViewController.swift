@@ -418,7 +418,22 @@ class SettingsViewController: TableViewController {
           },
           image: UIImage(braveSystemNamed: "leo.shield.done"),
           accessory: .disclosureIndicator
-        )
+        ),
+        // Express Browser: Settings › Your feed (Android's `BrowserExpressFeedPreferences`,
+        // just below Privacy & Security).
+        Row(
+          text: "Your feed",
+          detailText: "Muted topics and hashtags, reset your feed",
+          selection: { [unowned self] in
+            self.navigationController?.pushViewController(
+              ExpressFeedSettingsScreen.make(),
+              animated: true
+            )
+          },
+          image: UIImage(braveSystemNamed: "leo.tune"),
+          accessory: .disclosureIndicator,
+          cellClass: MultilineSubtitleCell.self
+        ),
       ],
       uuid: featureSectionUUID.uuidString
     )

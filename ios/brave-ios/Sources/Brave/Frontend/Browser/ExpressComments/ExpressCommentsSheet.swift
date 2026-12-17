@@ -425,6 +425,12 @@ final class ExpressCommentsListModel: ObservableObject {
     }
   }
 
+  /// Takes a comment off this screen: the reader marked its take "Not interested"
+  /// (`ExpressTakeNotInterested`, Android's `removeFromVisiblePage`).
+  func removeComment(_ id: String) {
+    comments.removeAll { $0.id == id }
+  }
+
   /// Fills in video sizes probed after loading (the API usually leaves them out).
   func applyVideoSizes(_ sizes: [String: CGSize]) {
     var updated = comments
@@ -627,6 +633,8 @@ struct ExpressCommentsSheetView: View {
         )
       }
     }
+    // A story's `comments_open` event, from opening to closing (`ExpressCommentsVisit`).
+    .background(ExpressCommentsVisitProbe(target: target).frame(width: 0, height: 0))
   }
 }
 
@@ -734,7 +742,6 @@ private struct ExpressCommentsScreen: View {
         .padding(.bottom, 16)
       }
       .safeAreaInset(edge: .top, spacing: 0) { depthRow }
-      .expressCountsCommentScrolls()
       .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
         autoplay.setViewport(frame)
         if abs(frame.height - viewportHeight) > 1 { viewportHeight = frame.height }
@@ -902,7 +909,8 @@ private struct ExpressCommentsScreen: View {
             autoplay: autoplay,
             burstEvent: model.reactionAdded,
             onReply: { openReplies(comment) },
-            isJustPosted: uploads.justPostedIDs.contains(comment.id)
+            isJustPosted: uploads.justPostedIDs.contains(comment.id),
+            onNotInterested: ExpressTakeNotInterested.action(for: comment, in: model)
           )
           .overlay { ExpressCommentFlash(isOn: flashID == comment.id) }
           .padding(.horizontal, 16)
@@ -2067,6 +2075,8 @@ struct ExpressCommentCard: View {
   /// The reader's comment that just arrived on the server: "You" and an accent outline for a few
   /// seconds (Android's `setJustPosted`, Figma "08 · Posted").
   var isJustPosted = false
+  /// "Not interested" in the story, from one of its own takes (`ExpressTakeNotInterested`).
+  var onNotInterested: (() -> Void)? = nil
 
   @StateObject private var burst = ExpressEmojiBurstEngine()
   @State private var viewingImage: ExpressImageItem?
@@ -2130,6 +2140,11 @@ struct ExpressCommentCard: View {
         ExpressCommentCopy.copy(comment, toast: toast)
       } label: {
         Label("Copy text", systemImage: "doc.on.doc")
+      }
+    }
+    if let onNotInterested {
+      Button(action: onNotInterested) {
+        Label("Not interested", systemImage: "hand.thumbsdown")
       }
     }
   }
@@ -2224,7 +2239,8 @@ struct ExpressCommentCard: View {
         onOpen: { onOpenVideo?($0) }
       )
     } else if let videoURL = comment.videoURL {
-      // The poster (sent as the image) under a play button; a tap plays the video.
+      // The poster (sent as the image) under a play button; a tap plays the video. It fits the
+      // card whole, as the video does (`ExpressInlineCommentVideo`).
       Color(white: 0.13)
         .aspectRatio(comment.mediaCardAspectRatio, contentMode: .fit)
         .frame(maxWidth: .infinity)
@@ -2232,7 +2248,7 @@ struct ExpressCommentCard: View {
           if let poster = comment.imageURL {
             WebImageReader(url: poster) { image in
               if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                Image(uiImage: image).resizable().scaledToFit()
               } else {
                 Color.clear
               }
@@ -2540,18 +2556,27 @@ struct ExpressCommentsEmptyState: View {
 /// shares Android's message around the comment's link instead of the bare link.
 @MainActor
 enum ExpressCommentShare {
-  /// The comment's page on the web; nil for a comment only on YouTube so far, which has no
-  /// Express link yet.
+  /// The take's page on the website, the post's `/t/` page on the take (Android's
+  /// `CommentListAdapter.shareLink`, `ExpressShareLinks`); nil for takes with no such page: a
+  /// web page's, or YouTube's own. Replies often record only the comment they answer; they are
+  /// under the post the sheet shows (`ExpressOpenComments`), so their links name it instead of
+  /// the old `/view?id=` that 404'd for replies.
   static func link(for comment: ExpressComment) -> URL? {
     let ids = ExpressYouTubeIDs.shared
     guard !ids.isYouTubeOnly(comment) else { return nil }
-    return URL(string: "https://\(ExpressReferralLink.host)/view?id=\(ids.expressID(for: comment))")
+    let postID =
+      ExpressShareLinks.isID(comment.postID) ? comment.postID : ExpressOpenComments.postID
+    return ExpressShareLinks.forTake(
+      postID: postID,
+      takeID: ids.expressID(for: comment),
+      by: ExpressAccount.shared.claims?.userID
+    )
   }
 
-  /// Android's share text, word for word.
+  /// Android's share text: one short line, then the link (chat apps build the preview card from
+  /// the page itself).
   static func message(for link: URL) -> String {
-    "People say the craziest stuff! 👀 Check this out 👇\n\n\(link.absoluteString)\n\n"
-      + "Dive in—it’s where everyone’s talking about everything, nonstop."
+    "People say the craziest stuff! 👀 Check this out 👇\n\n\(link.absoluteString)"
   }
 
   static func share(_ comment: ExpressComment) {
@@ -2560,7 +2585,19 @@ enum ExpressCommentShare {
       "Comment/Reply Share Clicked",
       ["comment_id": ExpressYouTubeIDs.shared.expressID(for: comment)]
     )
-    ExpressShareSheet.present([message(for: link)])
+    // The app picked is the `share` event's channel (Android's `ShareChannel`): the story, and
+    // the take unless it's a reply.
+    let takeID = ExpressYouTubeIDs.shared.expressID(for: comment)
+    let isTake = ExpressFeedSlot.isStoryTake(takeID)
+    let postID = ExpressShareLinks.isID(comment.postID) ? comment.postID : ExpressOpenComments.postID
+    ExpressShareSheet.present([message(for: link)]) { activity in
+      ExpressShareChannel.report(
+        activityType: activity,
+        postID: postID,
+        takeID: isTake ? takeID : nil,
+        slot: isTake ? ExpressFeedSlot.forTake(takeID) : nil
+      )
+    }
   }
 }
 
@@ -2589,7 +2626,12 @@ final class ExpressShareSheetState: ObservableObject {
 /// The system share sheet over whatever is on screen (the comments sheet, a full-screen viewer).
 @MainActor
 enum ExpressShareSheet {
-  static func present(_ items: [Any]) {
+  /// `onPicked` gets the activity the reader picked (nil when they closed the sheet), for the
+  /// share's channel.
+  static func present(
+    _ items: [Any],
+    onPicked: ((UIActivity.ActivityType?) -> Void)? = nil
+  ) {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
     guard var top = scene?.keyWindow?.rootViewController else { return }
@@ -2598,8 +2640,11 @@ enum ExpressShareSheet {
     }
     let share = UIActivityViewController(activityItems: items, applicationActivities: nil)
     // Called once the sheet has gone, whether something was shared or not.
-    share.completionWithItemsHandler = { _, _, _, _ in
-      Task { @MainActor in ExpressShareSheetState.shared.isPresented = false }
+    share.completionWithItemsHandler = { activity, _, _, _ in
+      Task { @MainActor in
+        ExpressShareSheetState.shared.isPresented = false
+        onPicked?(activity)
+      }
     }
     ExpressShareSheetState.shared.isPresented = true
     // iPad shows it as a popover; anchor it mid-screen.

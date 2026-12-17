@@ -16,8 +16,9 @@ import os.log
 /// - Off unless the server's `enablePushNotifications` switch is on (or a Debug build is
 ///   launched with `-ExpressPushForce YES`) and the reader's own switch is on (default on).
 /// - Permission is asked once, right after the reader's first posted comment, when "someone
-///   replied to you" makes sense; and, as on Android, once from the new tab page after 10
-///   comment scrolls even while the server's switch is off.
+///   replied to you" makes sense; and, as on Android, once from the new tab page after the
+///   reader has scrolled past 5 Home feed posts (`ExpressNtpScrollPrompts`), even while the
+///   server's switch is off.
 /// - The token is sent when it, or the account, changes, and at least once a day; it's removed
 ///   from the account before signing out, and when the server's switch goes off.
 /// - Tapping a notification opens the page (or the post) and its comments at that comment.
@@ -183,28 +184,54 @@ public final class ExpressPushManager: NSObject {
     )
   }
 
-  /// Once, after the reader's first posted comment (or 10 comment scrolls).
+  /// Once, after the reader's first posted comment.
   func promptAfterFirstComment(reason: String = "first_comment") {
     guard isActive, !defaults.bool(forKey: promptedKey) else { return }
     askForPermission(reason: reason, markingAsked: promptedKey)
   }
 
-  /// Android's new tab page ask (`CommentScrollPrompts.maybeShowOnNtp`): once, after enough
-  /// comment scrolls, whatever the server's push switch says. It has its own "asked" flag, as
-  /// on Android. The token still only goes up while push is switched on (`syncIfNeeded`).
+  /// Why the new tab page can't ask now, or nil when it can (Android's
+  /// `NtpScrollPrompts.maybeShowOnNtp` conditions). It asks once, with its own "asked" flag as on
+  /// Android, which installs from before the Home feed count keep; and only while the system
+  /// would show its dialog (Android's `!hasNotificationPermission`): an iPhone can't ask again
+  /// once the reader has said no.
+  func newTabPageAskBlockReason() async -> String? {
+    if defaults.bool(forKey: ntpPromptedKey) { return "asked_before" }
+    let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    return Self.isAskable(status) ? nil : "permission_\(Self.label(status))"
+  }
+
+  /// Android's new tab page ask (`NtpScrollPrompts.maybeShowOnNtp`), whatever the server's push
+  /// switch says: `ExpressNtpScrollPrompts` decides when. The token still only goes up while
+  /// push is switched on (`syncIfNeeded`).
   func promptFromNewTabPage() {
     guard !defaults.bool(forKey: ntpPromptedKey) else { return }
-    askForPermission(reason: "ntp_comment_scrolls", markingAsked: ntpPromptedKey)
+    askForPermission(reason: "ntp_feed_scroll", markingAsked: ntpPromptedKey)
+  }
+
+  /// Express no longer asks at launch, but earlier builds asked for Brave's quiet (provisional)
+  /// notifications, which land silently in Notification Center, so a reply would go unnoticed.
+  /// Those installs are asked for the real thing too.
+  private static func isAskable(_ status: UNAuthorizationStatus) -> Bool {
+    status == .notDetermined || status == .provisional
+  }
+
+  private static func label(_ status: UNAuthorizationStatus) -> String {
+    switch status {
+    case .notDetermined: return "not_determined"
+    case .denied: return "denied"
+    case .authorized: return "authorized"
+    case .provisional: return "provisional"
+    case .ephemeral: return "ephemeral"
+    @unknown default: return "unknown"
+    }
   }
 
   private func askForPermission(reason: String, markingAsked key: String) {
     Task {
       let center = UNUserNotificationCenter.current()
-      // Express no longer asks at launch, but earlier builds asked for Brave's quiet
-      // (provisional) notifications, which land silently in Notification Center, so a reply
-      // would go unnoticed. Ask those installs for the real thing too.
       let status = await center.notificationSettings().authorizationStatus
-      guard status == .notDetermined || status == .provisional else { return }
+      guard Self.isAskable(status) else { return }
       defaults.set(true, forKey: key)
       ExpressAnalytics.shared.capture("Push Permission Prompted", ["reason": reason])
       let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
@@ -225,6 +252,8 @@ public final class ExpressPushManager: NSObject {
     guard let payload = ExpressPushPayload(userInfo: response.notification.request.content.userInfo)
     else { return false }
     ExpressAnalytics.shared.capture("Push Opened", ["type": payload.type])
+    // The session this tap starts came from a notification (Android's `FeedSession` entry point).
+    ExpressFeedSession.shared.noteEntryPoint(.push)
     if let id = payload.notificationID, let access = ExpressAccount.shared.validAccessToken {
       Task {
         await ExpressAPIClient.shared.markNotificationRead(

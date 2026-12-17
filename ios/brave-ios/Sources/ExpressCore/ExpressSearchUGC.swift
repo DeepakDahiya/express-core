@@ -248,8 +248,6 @@ public final class ExpressSearchClient {
   private var cache: [String: ExpressSearchUGC] = [:]
   private var inFlight: [String: Task<LoadResult, Never>] = [:]
   private let session: URLSession
-  /// Sent as `X-Session-Id`, like Android's `FeedSession`: one per launch.
-  private let sessionID = UUID().uuidString.lowercased()
 
   init(session: URLSession = .shared) {
     self.session = session
@@ -394,12 +392,8 @@ public final class ExpressSearchClient {
       body: body.flatMap { try? JSONSerialization.data(withJSONObject: $0) },
       timeout: 15
     )
-    // The install and session the server keeps first-search taps and visits for.
-    request.setValue(ExpressAccount.deviceID, forHTTPHeaderField: "X-Device-Id")
-    request.setValue(sessionID, forHTTPHeaderField: "X-Session-Id")
-    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-      request.setValue(version, forHTTPHeaderField: "X-App-Version")
-    }
+    // `makeRequest` adds the install, session and app version (`ExpressFeedSession`), so first-search
+    // taps and visits are kept against the same session as the feed's, as on Android.
     do {
       let (data, response) = try await session.data(for: request)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0

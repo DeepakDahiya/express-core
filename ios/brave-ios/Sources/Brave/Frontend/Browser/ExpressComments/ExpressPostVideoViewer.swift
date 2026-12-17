@@ -17,7 +17,8 @@ struct ExpressPostVideoItem {
   let commentCount: Int
   let reactionCount: Int
   let topReactionEmoji: [String]
-  /// What ⋯ → Share sends: the original post, else the post's link, else the video.
+  /// What ⋯ → Share sends: the post's page on the website (`ExpressShareLinks`, which opens the
+  /// post in the app for people who have it), else the original post, else the video.
   let shareURL: URL
   /// Where the card was (seconds), when it was playing with sound; otherwise it starts over.
   let startSeconds: Double?
@@ -30,7 +31,9 @@ struct ExpressPostVideoItem {
     commentCount = post.commentCount
     reactionCount = post.reactionCount
     topReactionEmoji = post.topReactionEmoji
-    shareURL = post.subPost?.url ?? post.url ?? videoURL
+    shareURL =
+      ExpressShareLinks.forPost(post.id, by: ExpressShareLinks.storedSharerID)
+      ?? post.subPost?.url ?? post.url ?? videoURL
     self.startSeconds = startSeconds
   }
 }
@@ -56,12 +59,10 @@ final class ExpressPostVideoModel: ObservableObject {
   private var statusObservation: NSKeyValueObservation?
   private var endObserver: NSObjectProtocol?
   private var reachedEnd = false
-  /// For the feed's `video` events (surface "viewer").
-  private let postID: String?
-  private var stretchStart: (since: Date, audible: Bool)?
 
+  /// `postID` is kept for callers; the post's own video is not a take, so its watching sends no
+  /// feed event (Android removed the viewer's `video` events with the per-reader feed).
   init(url: URL, startSeconds: Double?, postID: String? = nil) {
-    self.postID = postID
     let item = AVPlayerItem(asset: ExpressMediaCache.shared.asset(for: url))
     player = AVPlayer(playerItem: item)
     if let startSeconds, startSeconds.isFinite, startSeconds > 0 {
@@ -98,31 +99,9 @@ final class ExpressPostVideoModel: ObservableObject {
 
   private func playingChanged(_ playing: Bool) {
     isPlaying = playing
-    if playing {
-      if stretchStart == nil { stretchStart = (Date(), !isMuted) }
-    } else {
-      endStretch()
-    }
-  }
-
-  /// One stretch of watching ends: pausing, closing, or a sound change.
-  private func endStretch() {
-    guard let start = stretchStart, let postID else { return }
-    stretchStart = nil
-    let watched = Int64(Date().timeIntervalSince(start.since) * 1000)
-    ExpressFeedEvents.shared.record(
-      .video,
-      postID: postID,
-      session: nil,
-      surface: "viewer",
-      watchMs: watched,
-      audibleMs: start.audible ? watched : 0,
-      durationMs: duration > 0 ? Int64(duration * 1000) : nil
-    )
   }
 
   func stop() {
-    endStretch()
     player.pause()
     if let timeObserver { player.removeTimeObserver(timeObserver) }
     timeObserver = nil
@@ -136,10 +115,8 @@ final class ExpressPostVideoModel: ObservableObject {
   }
 
   func toggleMute() {
-    endStretch()
     isMuted.toggle()
     player.isMuted = isMuted
-    if isPlaying { stretchStart = (Date(), !isMuted) }
   }
 
   func nextSpeed() {
@@ -228,6 +205,8 @@ struct ExpressPostVideoViewer: View {
   var onShare: (URL) -> Void
 
   @StateObject private var model: ExpressPostVideoModel
+  /// "Swipe Up For The Takes", on a reader's first few viewers (`ExpressViewerSwipeHint`).
+  @StateObject private var swipeHint: ExpressViewerSwipeHint
   @State private var captionExpanded = false
   @State private var isFullscreen = false
 
@@ -250,9 +229,36 @@ struct ExpressPostVideoViewer: View {
     self.onClose = onClose
     self.onShare = onShare
     _model = StateObject(wrappedValue: ExpressPostVideoModel(url: item.videoURL, startSeconds: item.startSeconds, postID: item.postID))
+    _swipeHint = StateObject(wrappedValue: ExpressViewerSwipeHint(postID: item.postID))
   }
 
   var body: some View {
+    viewer
+      // The hint lifts the whole viewer to show what is under it; its own pieces stay put.
+      .modifier(ExpressViewerSwipeHintLift(nudge: swipeHint.nudge))
+      .overlay {
+        ExpressViewerSwipeHintLayer(hint: swipeHint)
+          .ignoresSafeArea()
+      }
+      .overlay {
+        ExpressViewerTouchNotice { swipeHint.onReaderTouch() }
+          .ignoresSafeArea()
+          .accessibilityHidden(true)
+      }
+      .modifier(swipeHintHooks)
+  }
+
+  /// When the hint may come: a moment after the video plays, never in landscape full screen,
+  /// and not while the app is away.
+  private var swipeHintHooks: ExpressViewerSwipeHintHooks {
+    ExpressViewerSwipeHintHooks(
+      hint: swipeHint,
+      isPlaying: model.isPlaying,
+      isFullscreen: isFullscreen
+    )
+  }
+
+  private var viewer: some View {
     ZStack {
       Self.background.ignoresSafeArea()
       ExpressPostVideoLayer(player: model.player)
@@ -277,10 +283,16 @@ struct ExpressPostVideoViewer: View {
       }
     }
     .statusBarHidden(isFullscreen)
-    .onAppear { model.start() }
+    .onAppear {
+      model.start()
+      // The takes under it aren't seen meanwhile.
+      ExpressPostViewerPresence.shared.isOpen = true
+    }
     .onDisappear {
+      ExpressPostViewerPresence.shared.isOpen = false
       if !didReportClose { reportClose(exit: "other") }
       model.stop()
+      swipeHint.destroy()
       if isFullscreen { setLandscape(false) }
     }
   }
@@ -305,6 +317,8 @@ struct ExpressPostVideoViewer: View {
       DragGesture(minimumDistance: 30).onEnded { value in
         let vertical = value.translation.height
         if abs(vertical) > 80, abs(vertical) > abs(value.translation.width) * 1.5 {
+          // They know the gesture now; later viewers skip the hint.
+          ExpressViewerSwipeHint.onSwipedAway()
           close(exit: "swipe")
         }
       }
@@ -329,6 +343,19 @@ struct ExpressPostVideoViewer: View {
     onClose()
   }
 
+  /// The post's link through the share sheet, the app picked being the `share` event's channel
+  /// with the feed slot the comments under it were opened from (Android's
+  /// `PostVideoViewerFragment` share through `ShareChannel`). `onShare` isn't called any more;
+  /// the initializer keeps it so its callers needn't change.
+  private func share() {
+    ExpressAnalytics.shared.capture("Post Shared", ["post_id": item.postID, "surface": "viewer"])
+    let postID = item.postID
+    let slot = ExpressCommentsVisit.slot(for: postID)
+    ExpressShareSheet.present([item.shareURL]) { activity in
+      ExpressShareChannel.report(activityType: activity, postID: postID, takeID: nil, slot: slot)
+    }
+  }
+
   // MARK: Top
 
   private var topBar: some View {
@@ -340,9 +367,7 @@ struct ExpressPostVideoViewer: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       Menu {
         Button {
-          ExpressFeedEvents.shared.record(.share, postID: item.postID, session: nil, surface: "viewer")
-          ExpressAnalytics.shared.capture("Post Shared", ["post_id": item.postID, "surface": "viewer"])
-          onShare(item.shareURL)
+          share()
         } label: {
           Label("Share", systemImage: "square.and.arrow.up")
         }

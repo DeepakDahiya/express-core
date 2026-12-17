@@ -21,6 +21,11 @@ import os.log
 /// it opens, or builds again after the tab went elsewhere, loads a fresh first page under its
 /// skeleton. Here a newly opened new tab page, or any once the feed is 30 minutes old, loads the
 /// first page again; the posts already loaded stay on screen until it arrives.
+///
+/// Pull to refresh (`refresh`) loads a freshly ranked first page the same way; a refresh that
+/// fails keeps the feed and says so. Each post learns its place in the whole feed, as the server
+/// counts it (Android's `servedCount`), and posts of a muted topic or hashtag never show
+/// (`ExpressFeedControls`); "Reset my feed" loads the first page again.
 @MainActor
 final class ExpressFeedDataSource: ObservableObject {
   enum LoadState: Equatable {
@@ -43,6 +48,12 @@ final class ExpressFeedDataSource: ObservableObject {
   /// Video shapes read from the files when the feed leaves them out (often 0×0), clamped to
   /// 0.8...1.91 like Android, so the card takes the video's real shape.
   @Published private(set) var videoAspects: [String: CGFloat] = [:]
+  /// A pull to refresh is loading (Android's `SwipeRefreshLayout.isRefreshing`).
+  @Published private(set) var isRefreshing = false
+  /// Says "Couldn't refresh your feed" (Android's toast) where the feed is.
+  var onRefreshFailed: (() -> Void)?
+  /// Bumped when a refreshed first page replaces the feed, which then shows its top.
+  @Published private(set) var replacedByRefresh = 0
 
   /// The feed's one video player, shared by every card.
   let videos = ExpressFeedVideoPlayback()
@@ -65,6 +76,16 @@ final class ExpressFeedDataSource: ObservableObject {
   /// When the first page last arrived, for the 30-minute rule.
   private var firstPageLoadedAt: Date?
 
+  /// Posts the server has sent since the first page, malformed ones included: the next page's
+  /// positions follow on from these.
+  private var servedCount = 0
+  /// The current first page is a pull to refresh (or a reset's reload).
+  private var isRefreshLoad = false
+  private let controls = ExpressFeedControls.shared
+  /// `ExpressFeedControls.resetCount` as of the feed's last first page.
+  private var feedResetCount = ExpressFeedControls.shared.resetCount
+  private var resetCancellable: AnyCancellable?
+
   private static let hiddenPostsKey = "express.hidden-posts"
   private static let maxHiddenPosts = 500
   private var hiddenPosts: [String: Double]
@@ -74,6 +95,11 @@ final class ExpressFeedDataSource: ObservableObject {
     self.account = account
     hiddenPosts =
       UserDefaults.standard.dictionary(forKey: Self.hiddenPostsKey) as? [String: Double] ?? [:]
+    // Whether this install gets the first-launch walkthrough is decided on its first launch,
+    // before anything (the new tab page's prompts) asks.
+    ExpressWalkthroughState.decideEarly()
+    // The feed's app sessions (normally started at launch, with the analytics).
+    ExpressFeedSession.shared.start()
     // Like Android's launcher, refresh the server switches at most every 6 hours.
     Task { await ExpressRemoteConfigStore.refreshIfNeeded(client: client) }
     // A new account (sign-in, sign-out) gets its own feed. A reload waiting for the comments
@@ -85,6 +111,16 @@ final class ExpressFeedDataSource: ObservableObject {
         guard let self, self.hasLoadedFirstPage, self.loadTask == nil || self.isHoldingFirstPage
         else { return }
         if self.account.claims?.userID != self.loadedForUserID { self.loadFirstPage() }
+      }
+    // "Reset my feed": the posts kept were ranked on what has been forgotten. Shown, the feed
+    // reloads at once; otherwise when it next appears.
+    resetCancellable = controls.$resetCount
+      .dropFirst()
+      .receive(on: RunLoop.main)
+      .sink { [weak self] _ in
+        guard let self, self.hasLoadedFirstPage, self.videos.isPageVisible, !self.videos.isCovered
+        else { return }
+        self.refresh()
       }
   }
 
@@ -98,8 +134,43 @@ final class ExpressFeedDataSource: ObservableObject {
       posts.removeAll { recentlyHiddenIDs.contains($0.id) }
       recentlyHiddenIDs = []
     }
-    guard isNewTab || isStale else { return false }
+    // Posts of a topic or hashtag the reader muted since (in Settings) go too.
+    removeMutedPosts()
+    // The reader reset their feed while this page was away.
+    let wasReset = hasLoadedFirstPage && feedResetCount != controls.resetCount
+    guard isNewTab || isStale || wasReset else { return false }
     return reloadFirstPage()
+  }
+
+  /// Pull to refresh: the first page again, with no cursor, which is how the reader gets a
+  /// freshly ranked feed (Android's `BraveNewTabPageLayout.reloadFeed`). What is on screen stays
+  /// until the new page replaces it; a page already on its way is dropped. Returns whether a
+  /// refresh is loading.
+  @discardableResult
+  func refresh() -> Bool {
+    feedResetCount = controls.resetCount
+    guard !posts.isEmpty || hasLoadedFirstPage else {
+      // No first page yet: the one on its way, or a fresh try, is the new feed.
+      if !isLoadingFirstPage { loadFirstPage() }
+      return false
+    }
+    // The comments sheet over the feed keeps the list as it is.
+    guard !videos.isCovered else { return false }
+    isRefreshLoad = true
+    isRefreshing = true
+    loadFirstPage(keepsRefresh: true)
+    return true
+  }
+
+  /// Takes the cards of muted topics and hashtags off the feed at once.
+  func removeMutedPosts() {
+    let controls = self.controls
+    guard !controls.mutedTopics.isEmpty || !controls.mutedHashtags.isEmpty,
+      posts.contains(where: { controls.isMuted($0) })
+    else { return }
+    let gone = posts.filter { controls.isMuted($0) }
+    posts.removeAll { controls.isMuted($0) }
+    releaseVideos(of: gone, keeping: posts)
   }
 
   /// The app came back to a new tab page that was already showing: the first page loads again
@@ -143,7 +214,13 @@ final class ExpressFeedDataSource: ObservableObject {
   /// Loads the first page. Posts already on screen stay until it arrives and are swapped for
   /// it then; with none, the skeleton shows meanwhile.
   func loadFirstPage() {
+    loadFirstPage(keepsRefresh: false)
+  }
+
+  private func loadFirstPage(keepsRefresh: Bool) {
     loadTask?.cancel()
+    if !keepsRefresh { endRefresh() }
+    feedResetCount = controls.resetCount
     if posts.isEmpty {
       nextCursor = nil
       state = .loading
@@ -171,7 +248,13 @@ final class ExpressFeedDataSource: ObservableObject {
       self.loadedForUserID = self.account.claims?.userID
       self.isLoadingFirstPage = false
       self.loadTask = nil
+      self.endRefresh()
     }
+  }
+
+  private func endRefresh() {
+    isRefreshLoad = false
+    if isRefreshing { isRefreshing = false }
   }
 
   /// Loads the next page when the displayed post is within 5 of the end.
@@ -215,7 +298,15 @@ final class ExpressFeedDataSource: ObservableObject {
       let previous = posts
       var merged = replacing ? [] : posts
       var seen = Set(merged.map(\.id))
-      for post in page.posts where !seen.contains(post.id) && hiddenPosts[post.id] == nil {
+      // Each post's place in the whole feed, as the server counts it.
+      if replacing { servedCount = 0 }
+      let base = servedCount
+      servedCount += page.servedCount
+      // A post the reader already has shows once; posts they marked "Not interested", or whose
+      // topic or hashtag they muted, never show.
+      for var post in page.posts
+      where !seen.contains(post.id) && hiddenPosts[post.id] == nil && !controls.isMuted(post) {
+        post.feedPosition = base + max(0, post.pageIndex)
         merged.append(post)
         seen.insert(post.id)
       }
@@ -247,10 +338,13 @@ final class ExpressFeedDataSource: ObservableObject {
       if replacing {
         // A fresh first page carries the server's own idea of what's new.
         seenNewTakesIDs = []
-        // The old posts' "Post hidden / Undo" rows go with them.
+        // The old posts' "Post hidden / Undo" rows go with them, their taps standing.
+        for id in recentlyHiddenIDs { ExpressFeedEvents.shared.releaseHeld(id) }
         recentlyHiddenIDs = []
         firstPageLoadedAt = Date()
         releaseVideos(of: previous, keeping: merged)
+        // A refreshed feed shows from its top.
+        if isRefreshLoad, !previous.isEmpty { replacedByRefresh += 1 }
       }
       nextCursor = page.nextCursor
       hasLoadedFirstPage = true
@@ -266,10 +360,19 @@ final class ExpressFeedDataSource: ObservableObject {
       if !replacing || posts.isEmpty {
         state = .failed(error.localizedDescription)
       }
+      let refreshFailed = replacing && isRefreshLoad && !posts.isEmpty
       ExpressAnalytics.shared.capture(
         "Feed Load Failed",
-        ["page": replacing ? "first" : "next", "error": error.localizedDescription]
+        [
+          "page": refreshFailed ? "refresh" : replacing ? "first" : "next",
+          "error": error.localizedDescription,
+        ]
       )
+      if refreshFailed {
+        // The feed on screen stays; the reader can pull again.
+        endRefresh()
+        onRefreshFailed?()
+      }
     }
   }
 
@@ -355,6 +458,18 @@ final class ExpressFeedDataSource: ObservableObject {
 
   func markNewTakesSeen(_ post: ExpressPost) {
     seenNewTakesIDs.insert(post.id)
+  }
+
+  /// Moves a post up the feed (the walkthrough's featured post, from far down to just below the
+  /// screen, so its scroll is short).
+  func movePost(id: String, to index: Int) {
+    guard let from = posts.firstIndex(where: { $0.id == id }), index >= 0, index < from else {
+      return
+    }
+    var reordered = posts
+    let post = reordered.remove(at: from)
+    reordered.insert(post, at: index)
+    posts = reordered
   }
 
   func toggleExpanded(_ post: ExpressPost) {

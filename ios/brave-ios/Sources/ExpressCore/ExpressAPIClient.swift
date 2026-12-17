@@ -94,6 +94,9 @@ public struct ExpressAPIClient: Sendable {
     case .bearer(let token):
       request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
+    // Who is asking: device, app session and version, on every request (Android's
+    // `FeedSession.applyHeaders`). The server ranks the feed per reader and session with them.
+    ExpressFeedSession.applyHeaders(to: &request)
     request.httpBody = body
     return request
   }
@@ -113,13 +116,38 @@ public struct ExpressAPIClient: Sendable {
       throw ExpressAPIError.http(http.statusCode, message)
     }
     do {
-      return try JSONDecoder().decode(T.self, from: data)
+      let decoded = try JSONDecoder().decode(T.self, from: data)
+      Self.noteServedTakes(request: request, data: data)
+      return decoded
     } catch {
       Logger.module.error(
         "Express API \(request.url?.path ?? "", privacy: .public) decode failed: \(error.localizedDescription, privacy: .public)"
       )
       throw ExpressAPIError.invalidResponse
     }
+  }
+
+  /// A story's takes (`GET /comment?postId=`, not a take's replies) carry the response they came
+  /// in and their place in the story's whole list, which the take events send back (Android's
+  /// `BrowserExpressGetCommentsUtil`, feed-events.md).
+  private static func noteServedTakes(request: URLRequest, data: Data) {
+    guard request.httpMethod == "GET", let url = request.url,
+      url.path.hasSuffix("/comment"),
+      let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+    else { return }
+    func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+    guard let postID = value("postId"), !postID.isEmpty, (value("commentId") ?? "").isEmpty,
+      let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+      let comments = object["comments"] as? [Any]
+    else { return }
+    let requestID = object["requestId"] as? String
+    let page = max(1, Int(value("page") ?? "") ?? 1)
+    let perPage = max(0, Int(value("per_page") ?? "") ?? 0)
+    ExpressFeedSlot.noteTakes(
+      requestID: requestID,
+      firstPosition: (page - 1) * perPage,
+      takeIDs: comments.map { ($0 as? [String: Any])?["_id"] as? String }
+    )
   }
 
   // MARK: - Endpoints

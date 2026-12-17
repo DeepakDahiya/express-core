@@ -203,6 +203,19 @@ public struct ExpressComment: Decodable, Identifiable, Hashable {
         }
       }
     }
+    // A video comment's size is its video's when the row has none (Android's
+    // `adoptVideoAttachmentSize`): servers that predate mediaWidth/mediaHeight still keep the
+    // size the app uploaded on the video's attachment, which beats the first sized file the loop
+    // above settled on (a photo listed ahead of the video). Knowing it up front spares the reel
+    // probing the video before it can lay out.
+    let rowHasSize = (c.lenientInt(.mediaWidth) ?? 0) > 0 && (c.lenientInt(.mediaHeight) ?? 0) > 0
+    if !rowHasSize, let video,
+      let own = files.first(where: { $0.kind == .video && $0.url == video }),
+      own.width > 0, own.height > 0
+    {
+      width = own.width
+      height = own.height
+    }
     imageURL = image
     videoURL = video
     audioURL = audio

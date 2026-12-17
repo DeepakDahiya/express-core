@@ -67,11 +67,11 @@ final class ExpressFeedVideoPlayback: ObservableObject {
       if isPageVisible { telemetry.pageAppeared() }
       scheduleEvaluation(immediately: true)
       // Leaving the new tab page ends the feed session (after its last stretches close).
-      if !isPageVisible { telemetry.endSession() }
+      if !isPageVisible { telemetry.pageLeft() }
     }
   }
 
-  /// Impressions and video watching, for the feed events.
+  /// Impressions, "Not interested" and the feed's PostHog totals.
   let telemetry = ExpressFeedTelemetry()
 
   private struct Candidate {

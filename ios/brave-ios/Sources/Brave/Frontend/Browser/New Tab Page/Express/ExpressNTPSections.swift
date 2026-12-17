@@ -190,6 +190,12 @@ final class ExpressHeaderSectionProvider: NSObject, NTPObservableSectionProvider
   ) -> UICollectionViewCell {
     let cell = collectionView.dequeueReusableCell(for: indexPath) as ExpressHostingCell
     let openURL = self.openURL
+    // The walkthrough's first step spotlights the search box.
+    let section = indexPath.section
+    collectionView.expressWalkthroughSearchBox = { [weak self, weak collectionView] in
+      guard let self, let collectionView else { return nil }
+      return self.searchBoxFrame(in: collectionView, section: section)
+    }
     cell.contentConfiguration = UIHostingConfiguration {
       ExpressNTPHeaderView(
         sites: ExpressNTPSites.display,
@@ -272,9 +278,19 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
   /// to the top first (Android `PostListAdapter.openPost`).
   private let openPost: (ExpressPost, IndexPath, ExpressPostOpening) -> Void
   private var cancellable: AnyCancellable?
+  private var refreshCancellables: Set<AnyCancellable> = []
   /// The feed's section in the new tab page's collection view, for impressions.
   private var feedSection: Int?
   private weak var feedCollectionView: UICollectionView?
+  /// The first-launch walkthrough's Home steps, over this feed.
+  private lazy var walkthrough = ExpressWalkthroughHome.shared(for: dataSource)
+  /// Pull to refresh around the feed (Android's `feed_refresh` `SwipeRefreshLayout`).
+  private lazy var refreshControl: UIRefreshControl = {
+    let control = UIRefreshControl()
+    control.tintColor = UIColor(expressLight: 0x1A6EFF, expressDark: 0x6EA8FF)
+    control.addTarget(self, action: #selector(pulledToRefresh), for: .valueChanged)
+    return control
+  }()
 
   init(
     dataSource: ExpressFeedDataSource,
@@ -291,6 +307,38 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
       .sink { [weak self] _ in
         self?.sectionDidChange?()
       }
+    // `@Published` sends before the value changes, so each sink uses the value it's given.
+    dataSource.$isRefreshing.removeDuplicates()
+      .sink { [weak self] refreshing in
+        guard let self else { return }
+        if !refreshing {
+          self.refreshControl.endRefreshing()
+        } else if !self.refreshControl.isRefreshing {
+          // A reload the reader didn't pull for ("Reset my feed") shows the spinner too.
+          self.refreshControl.beginRefreshing()
+        }
+      }
+      .store(in: &refreshCancellables)
+    // A refreshed feed shows from its top, once the new cards are in.
+    dataSource.$replacedByRefresh.dropFirst()
+      .debounce(for: .milliseconds(80), scheduler: RunLoop.main)
+      .sink { [weak self] _ in
+        guard let collectionView = self?.feedCollectionView else { return }
+        collectionView.setContentOffset(
+          CGPoint(x: 0, y: -collectionView.adjustedContentInset.top),
+          animated: false
+        )
+      }
+      .store(in: &refreshCancellables)
+    dataSource.onRefreshFailed = { [weak self] in
+      ExpressFeedToast.show("Couldn't refresh your feed", in: self?.feedCollectionView)
+    }
+  }
+
+  @objc private func pulledToRefresh() {
+    if !dataSource.refresh() {
+      refreshControl.endRefreshing()
+    }
   }
 
   var landscapeBehavior: NTPLandscapeSizingBehavior { .fullWidth }
@@ -319,6 +367,17 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
         guard let self, let collectionView = self.feedCollectionView else { return }
         self.updateImpressions(collectionView)
       }
+      if collectionView.refreshControl == nil {
+        collectionView.refreshControl = refreshControl
+      }
+    }
+    // Android attaches it as the page's feed is set up; here as its cells are.
+    let walkthroughAnchors: ExpressWalkthroughCardAnchors?
+    if ExpressWalkthroughState.isOnHome {
+      walkthrough.attach(to: collectionView, section: indexPath.section, openPost: openPost)
+      walkthroughAnchors = walkthrough.cardAnchors
+    } else {
+      walkthroughAnchors = nil
     }
     if indexPath.item < dataSource.posts.count {
       let post = dataSource.posts[indexPath.item]
@@ -330,6 +389,11 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
       /// was set up may have moved it).
       let open: (ExpressPostOpening) -> Void = { opening in
         let item = dataSource.posts.firstIndex(where: { $0.id == post.id }) ?? cardIndexPath.item
+        // The walkthrough's "Pick another post": this is the post picked, and its takes run the
+        // walkthrough's video step.
+        if ExpressWalkthroughState.isPickingPost {
+          ExpressWalkthroughState.onPostOpened(how: "picked_post", postID: post.id)
+        }
         openPost(post, IndexPath(item: item, section: cardIndexPath.section), opening)
       }
       let showsNewTakes = post.newTakes != nil && !dataSource.seenNewTakesIDs.contains(post.id)
@@ -340,7 +404,7 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
         guard showsNewTakes, let takes = post.newTakes else { return false }
         dataSource.markNewTakesSeen(post)
         ExpressAnalytics.shared.capture("New Takes Tapped", ["post_id": post.id, "count": takes.count])
-        telemetry.opened(post.id, target: "comments", position: position)
+        telemetry.opened(post, target: "comments", position: position)
         open(.newTakes(firstID: takes.firstNewTakeID))
         return true
       }
@@ -357,39 +421,49 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
             // article, video posts play full screen over their comments, and the rest open
             // the comments.
             if openNewTakes() { return }
-            if post.opensArticle, let url = post.url {
-              telemetry.opened(post.id, target: "article", position: position)
+            // A post picked for the walkthrough opens its takes, not its article.
+            if post.opensArticle, let url = post.url, !ExpressWalkthroughState.isPickingPost {
+              telemetry.opened(post, target: "article", position: position)
               openURL(url)
             } else if let videoURL = post.mediaVideoURL {
-              telemetry.opened(post.id, target: "video", position: position)
+              telemetry.opened(post, target: "video", position: position)
               open(.video(videoURL, startSeconds: dataSource.videos.handoffSeconds(for: post.id)))
             } else {
-              telemetry.opened(post.id, target: "comments", position: position)
+              telemetry.opened(post, target: "comments", position: position)
               open(.comments)
             }
           },
           onOpenRail: {
             // The rail always opens the comments, never the video.
             if openNewTakes() { return }
-            telemetry.opened(post.id, target: "comments", position: position)
+            telemetry.opened(post, target: "comments", position: position)
             open(.comments)
           },
           onHide: {
-            telemetry.hid(post.id, undo: false, position: position)
+            telemetry.hid(post, undo: false, position: position)
             dataSource.hide(post)
           },
           onUndo: {
-            telemetry.hid(post.id, undo: true, position: position)
+            telemetry.hid(post, undo: true, position: position)
             dataSource.undoHide(post)
           },
           onToggleExpanded: {
-            if !dataSource.expandedIDs.contains(post.id) { telemetry.expanded(post.id) }
             dataSource.toggleExpanded(post)
+          },
+          onShare: { [weak collectionView] in
+            ExpressFeedCardActions.share(post, position: position, from: collectionView)
+          },
+          onMuteTopic: { [weak collectionView] topic in
+            ExpressFeedCardActions.muteTopic(topic, dataSource: dataSource, from: collectionView)
+          },
+          onMuteHashtag: { [weak collectionView] hashtag in
+            ExpressFeedCardActions.muteHashtag(hashtag, dataSource: dataSource, from: collectionView)
           }
         )
         // Another post in this cell (a refreshed first page) is another card: the old one's
         // video goes and the new one's reports where it is.
         .id(post.id)
+        .environment(\.expressWalkthroughCardAnchors, walkthroughAnchors)
       }
       .margins(.all, 0)
     } else {
@@ -454,22 +528,43 @@ final class ExpressFeedSectionProvider: NSObject, NTPObservableSectionProvider {
     }
   }
 
-  /// Posts at least half on screen (half of the card, or of the screen for tall cards).
+  /// Posts at least half on screen (half of the card, or of the screen for tall cards), and the
+  /// "Post hidden · Undo" rows still in view.
   private func updateImpressions(_ collectionView: UICollectionView) {
     guard let feedSection, collectionView.window != nil else { return }
     let viewport = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
     guard viewport.height > 0 else { return }
-    var visible: [String: Int] = [:]
+    var visible: [(post: ExpressPost, position: Int)] = []
     for indexPath in collectionView.indexPathsForVisibleItems
     where indexPath.section == feedSection && indexPath.item < dataSource.posts.count {
       guard let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else { continue }
       let shown = frame.intersection(viewport)
       guard !shown.isNull, frame.height > 0 else { continue }
-      if shown.height / min(frame.height, viewport.height) >= 0.5 {
-        visible[dataSource.posts[indexPath.item].id] = indexPath.item
+      let post = dataSource.posts[indexPath.item]
+      if !dataSource.recentlyHiddenIDs.contains(post.id),
+        shown.height / min(frame.height, viewport.height) >= 0.5
+      {
+        visible.append((post, indexPath.item))
       }
     }
-    dataSource.videos.telemetry.updateOnScreen(visible)
+    // Hidden rows by where the layout puts them, not by the cells shown, which a reload
+    // empties for a moment.
+    var hiddenRows: Set<String> = []
+    if !dataSource.recentlyHiddenIDs.isEmpty {
+      let itemCount = collectionView.numberOfItems(inSection: feedSection)
+      for (item, post) in dataSource.posts.enumerated()
+      where item < itemCount && dataSource.recentlyHiddenIDs.contains(post.id) {
+        let indexPath = IndexPath(item: item, section: feedSection)
+        if let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame,
+          frame.intersects(viewport)
+        {
+          hiddenRows.insert(post.id)
+        }
+      }
+    }
+    let telemetry = dataSource.videos.telemetry
+    telemetry.updateOnScreen(visible)
+    telemetry.updateHiddenRows(hiddenRows)
   }
 
   /// The part of the window the feed shows, for choosing which video plays.

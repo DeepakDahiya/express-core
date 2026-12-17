@@ -8,22 +8,23 @@ import CoreGraphics
 /// One page of the comments reel: a page of comment cards, or a full-screen portrait video.
 public enum ExpressCommentSlide: Identifiable, Equatable {
   /// Cards on a text page. `peekReelID` is the video page that follows, whose top shows in a
-  /// strip at the bottom of this page.
-  case text(commentIDs: [String], peekReelID: String?)
+  /// strip `peekHeight` tall at the bottom of this page, in the room the cards left (none when
+  /// they left too little: `peekReelID` is nil then).
+  case text(commentIDs: [String], peekReelID: String?, peekHeight: CGFloat)
   /// A portrait video comment on its own page.
   case reel(commentID: String)
 
   /// The page's first comment, so a page keeps its identity across re-packs.
   public var id: String {
     switch self {
-    case .text(let ids, _): return "t:" + (ids.first ?? "")
+    case .text(let ids, _, _): return "t:" + (ids.first ?? "")
     case .reel(let id): return "r:" + id
     }
   }
 
   public var commentIDs: [String] {
     switch self {
-    case .text(let ids, _): return ids
+    case .text(let ids, _, _): return ids
     case .reel(let id): return [id]
     }
   }
@@ -40,13 +41,24 @@ public enum ExpressCommentSlide: Identifiable, Equatable {
 }
 
 /// Packs comments into reel pages the way the Android app's `CommentSlidePacker` does: up to
-/// 8 measured cards per text page, a portrait video on its own page, and the text page before
-/// a video giving up its bottom 15% to a preview of it. Comments stay in server order, except
-/// that a short comment from up to 10 places ahead can be pulled up to fill a page.
+/// 8 measured cards per text page and a portrait video on its own page. Comments stay in server
+/// order, except that a short comment from up to 10 places ahead can be pulled up to fill a page.
+///
+/// Text comes first. The page directly under a video page packs like any other, into the full
+/// height, and only the room its cards leave at the bottom goes to a preview of the video below,
+/// so the reader can see a full-page video is coming: at most 15% of the page, and none when the
+/// room left is shorter than the smallest preview worth drawing.
+///
+/// A stream that opens on a portrait video packs as that video's page followed by
+/// `pack(items.dropFirst())`: nothing is pending ahead of the first comment, so nothing is pulled
+/// past it or previews it. The reel relies on that to show the opening video page before it has
+/// measured the rest (Android's `CommentSlidePacker.reelPage`).
 public enum ExpressCommentPacker {
   public static let maxRowsPerPage = 8
   public static let lookahead = 10
-  public static let peekFraction: CGFloat = 0.15
+  /// Most of the page the preview of the next video may take. It only ever fills room the cards
+  /// left, so it never costs a card (Android's `MAX_NEXT_REEL_PEEK_FRACTION`).
+  public static let maxPeekFraction: CGFloat = 0.15
 
   public struct Item: Equatable {
     public let id: String
@@ -60,21 +72,25 @@ public enum ExpressCommentPacker {
 
   /// - Parameters:
   ///   - rowsHeight: the height available for cards on a text page.
-  ///   - peekHeight: the height of the strip previewing a following video page.
+  ///   - maxPeekHeight: the tallest the strip previewing a following video page gets.
+  ///   - minPeekHeight: less room than this under the cards shows no strip at all (shorter than
+  ///     its two rounded corners, it would read as a stray sliver).
   ///   - height: a card's measured height, including the gap below it.
   public static func pack(
     _ items: [Item],
     rowsHeight: CGFloat,
-    peekHeight: CGFloat,
+    maxPeekHeight: CGFloat,
+    minPeekHeight: CGFloat,
     height: (String) -> CGFloat
   ) -> [ExpressCommentSlide] {
     var queue = items
     var slides: [ExpressCommentSlide] = []
     var pending: [(id: String, height: CGFloat)] = []
     var pendingHeight: CGFloat = 0
+    let smallestPeek = max(1, minPeekHeight)
 
-    func closeTextPage(peek: String? = nil) {
-      slides.append(.text(commentIDs: pending.map(\.id), peekReelID: peek))
+    func closeTextPage(peek: String? = nil, peekHeight: CGFloat = 0) {
+      slides.append(.text(commentIDs: pending.map(\.id), peekReelID: peek, peekHeight: peekHeight))
       pending = []
       pendingHeight = 0
     }
@@ -105,24 +121,15 @@ public enum ExpressCommentPacker {
       let comment = queue.removeFirst()
       if comment.isPortraitVideo {
         if !pending.isEmpty {
-          let budget = rowsHeight - peekHeight
-          // Make room for the peek strip by moving the last cards (never the first) on.
-          var displaced: [(id: String, height: CGFloat)] = []
-          while pending.count > 1, pendingHeight > budget {
-            let last = pending.removeLast()
-            pendingHeight -= last.height
-            displaced.insert(last, at: 0)
-          }
-          if !displaced.isEmpty {
-            // The moved cards start the page that gets the peek; this one closes without it.
-            let requeued =
-              displaced.map { Item(id: $0.id, isPortraitVideo: false) } + [comment]
-            queue.insert(contentsOf: requeued, at: 0)
+          // This page is about to become the one under a video page. Its cards fill it first;
+          // the preview of the video only gets the room they leave.
+          fillFromLookahead(budget: rowsHeight)
+          let peek = min(maxPeekHeight, rowsHeight - pendingHeight).rounded(.down)
+          if peek >= smallestPeek {
+            closeTextPage(peek: comment.id, peekHeight: peek)
+          } else {
             closeTextPage()
-            continue
           }
-          fillFromLookahead(budget: budget)
-          closeTextPage(peek: comment.id)
         }
         slides.append(.reel(commentID: comment.id))
         continue

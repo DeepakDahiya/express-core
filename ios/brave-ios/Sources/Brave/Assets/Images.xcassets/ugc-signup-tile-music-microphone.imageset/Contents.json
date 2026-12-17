@@ -1,0 +1,8 @@
+{
+  "images" : [
+    { "filename" : "ugc-signup-tile-music-microphone@1x.png", "idiom" : "universal", "scale" : "1x" },
+    { "filename" : "ugc-signup-tile-music-microphone@2x.png", "idiom" : "universal", "scale" : "2x" },
+    { "filename" : "ugc-signup-tile-music-microphone@3x.png", "idiom" : "universal", "scale" : "3x" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

@@ -98,6 +98,9 @@ public final class ExpressAnalytics {
   /// `App Launched` (with person properties) on each start, `App Installed` the first time, and
   /// foreground/background with how long the app was away or used.
   public func start(personProperties: [String: Any]) {
+    // The feed's app sessions start with the app, as Android's `FeedSession.init` does next to
+    // PostHog's.
+    ExpressFeedSession.shared.start()
     guard observers.isEmpty else { return }
     if defaults.string(forKey: Keys.firstVersion) == nil {
       defaults.set(Self.appVersion, forKey: Keys.firstVersion)
@@ -147,11 +150,17 @@ public final class ExpressAnalytics {
 
   // MARK: Page properties
 
-  /// Android's `pageProperties`: domain, site, YouTube page kind, and search terms. Never the
-  /// full URL.
+  /// Android's `pageProperties`: the page's address as `url` and `$current_url` (see
+  /// `shareableURL`), its `path`, `domain`, `site`, YouTube page kind, and search terms.
   public static func pageProperties(_ url: URL, searchQuery: String? = nil) -> [String: Any?] {
     guard let host = url.host?.lowercased() else { return [:] }
     var props: [String: Any?] = [:]
+    if let address = shareableURL(url) {
+      props["url"] = address
+      props["$current_url"] = address
+      let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
+      props["path"] = path.isEmpty ? "/" : path
+    }
     let domain = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     props["domain"] = domain
     let labels = host.split(separator: ".")
@@ -187,6 +196,60 @@ public final class ExpressAnalytics {
       props["search_query"] = String(trimmed.prefix(200))
     }
     return props
+  }
+
+  private static let maxURLLength = 2000
+  private static let redacted = "[redacted]"
+  /// URL parameters whose names contain one of these carry secrets; their values never leave.
+  private static let secretParamParts = [
+    "token", "password", "passwd", "secret", "session", "sessid", "credential", "signature",
+    "apikey", "api_key", "access_key", "authorization",
+  ]
+  /// URL parameters with exactly these names (any case) are redacted too.
+  private static let secretParams: Set<String> = [
+    "code", "auth", "key", "sig", "pwd", "pass", "otp", "pin", "sid", "ticket", "assertion",
+    "samlresponse", "email", "phone", "mobile",
+  ]
+
+  /// A web page's address as events carry it (Android's `shareableUrl`): the whole http(s) URL
+  /// with its query and fragment, minus any user name and password in it, and with the values
+  /// of parameters that carry sign-in secrets or contact details (tokens, codes, passwords,
+  /// sessions, keys, email, phone) replaced by "[redacted]". Nil for other schemes.
+  public static func shareableURL(_ url: URL) -> String? {
+    guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+      let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
+      let host = components.percentEncodedHost?.lowercased(), !host.isEmpty
+    else { return nil }
+    var out = "\(scheme)://\(host)"
+    if let port = components.port { out += ":\(port)" }
+    let path = components.percentEncodedPath
+    out += path.isEmpty ? "/" : path
+    if let query = components.percentEncodedQuery, !query.isEmpty {
+      out += "?" + redactSecretParams(query)
+    }
+    if let fragment = components.percentEncodedFragment, !fragment.isEmpty {
+      out += "#" + redactSecretParams(fragment)
+    }
+    return out.count > maxURLLength ? String(out.prefix(maxURLLength)) : out
+  }
+
+  /// `a=1&token=xyz` → `a=1&token=[redacted]`; raw encoding and order are kept.
+  private static func redactSecretParams(_ params: String) -> String {
+    guard params.contains("=") else { return params }
+    return params.split(separator: "&", omittingEmptySubsequences: false).map { pair in
+      guard let eq = pair.firstIndex(of: "="), eq > pair.startIndex,
+        isSecretParam(String(pair[..<eq]))
+      else { return String(pair) }
+      return pair[...eq] + redacted
+    }.joined(separator: "&")
+  }
+
+  private static func isSecretParam(_ key: String) -> Bool {
+    // A fragment route like "/reset?token" counts by its last word.
+    let name = (key.split(separator: "?", omittingEmptySubsequences: false).last ?? "")
+      .split(separator: "/", omittingEmptySubsequences: false).last.map(String.init)?
+      .lowercased() ?? ""
+    return secretParamParts.contains { name.contains($0) } || secretParams.contains(name)
   }
 
   // MARK: Queue

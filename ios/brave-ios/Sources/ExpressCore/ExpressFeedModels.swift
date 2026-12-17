@@ -17,18 +17,32 @@ public struct ExpressFeedPage: Decodable {
   public let nextCursor: String?
   public let posts: [ExpressPost]
   public let error: String?
+  /// The response's id, which every event about one of its posts sends back (Android's
+  /// `FeedSlot`). Nil from a server that doesn't rank per reader.
+  public let requestID: String?
+  /// How many posts the server sent, malformed ones included: the next page's positions follow
+  /// on from these (Android's `servedCount`).
+  public let servedCount: Int
 
-  enum CodingKeys: String, CodingKey { case success, nextCursor, posts, error }
+  enum CodingKeys: String, CodingKey { case success, nextCursor, posts, error, requestId }
 
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     success = c.lenientBool(.success) ?? false
     nextCursor = c.lenientString(.nextCursor)
     error = c.lenientString(.error)
+    let requestID = c.lenientString(.requestId).nonEmptyValue
+    self.requestID = requestID
     var posts: [ExpressPost] = []
+    var served = 0
     if var array = try? c.nestedUnkeyedContainer(forKey: .posts) {
       while !array.isAtEnd {
-        if let post = try? array.decode(ExpressPost.self) {
+        let index = served
+        served += 1
+        if var post = try? array.decode(ExpressPost.self) {
+          // Its place in this page, as the server counts it.
+          post.requestID = requestID
+          post.pageIndex = index
           posts.append(post)
         } else {
           _ = try? array.decode(SkippedElement.self)
@@ -36,6 +50,7 @@ public struct ExpressFeedPage: Decodable {
       }
     }
     self.posts = posts
+    servedCount = served
   }
 }
 
@@ -96,18 +111,26 @@ public struct ExpressPost: Decodable, Identifiable, Hashable {
   /// Up to 3 emoji, in the order the server sorts them.
   public let topReactionEmoji: [String]
   public let hashtag: String?
+  /// The post's topic, lower case ("sports", "india"); nil when it has none.
+  public let category: String?
   public let audio: Audio?
   public private(set) var newTakes: NewTakes?
   /// Only set for `type` "Twitter" or "Instagram", like Android.
   public let subPost: SubPost?
   /// `subPost.createdAt` (ms) when present, else `createdAt` (ISO-8601).
   public let createdDate: Date?
+  /// The feed response that served the post, and its index in that page (Android's
+  /// `Post.setServedIn`).
+  public internal(set) var requestID: String?
+  public internal(set) var pageIndex: Int = -1
+  /// Its place in the whole feed, as the server counts it; -1 until the feed places it.
+  public var feedPosition: Int = -1
 
   enum CodingKeys: String, CodingKey {
     case id = "_id"
     case type, title, content, showFull, imageUrl, url, redirect, publisher, createdAt
     case commentCount, reactionCount, reactions, hashtag, audioUrl, audioDurationMs
-    case newTakes, subPost
+    case newTakes, subPost, category
   }
 
   enum PublisherKeys: String, CodingKey { case name, imageUrl }
@@ -169,6 +192,8 @@ public struct ExpressPost: Decodable, Identifiable, Hashable {
     } else {
       hashtag = nil
     }
+    let category = c.lenientString(.category)?.trimmingCharacters(in: .whitespaces) ?? ""
+    self.category = category.isEmpty ? nil : category.lowercased()
 
     // `subPost.createdAt` and its audio are read for every post type; the rest only for
     // tweets and reels.
@@ -287,6 +312,11 @@ extension ExpressPost {
 
   /// The link to share or open for this post.
   public var shareURL: URL? { subPost?.url ?? url ?? mediaVideoURL }
+
+  /// Where the feed served the post, for its events; nil outside a ranked feed page.
+  public var feedSlot: ExpressFeedSlot? {
+    ExpressFeedSlot(requestID: requestID, position: feedPosition)
+  }
 }
 
 /// Builds avatar URLs exactly like the Android app's `ProfileAvatar`.

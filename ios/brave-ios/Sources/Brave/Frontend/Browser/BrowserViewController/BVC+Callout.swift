@@ -49,7 +49,8 @@ extension BrowserViewController {
       // "switch to the bottom bar" screen isn't shown (Settings still has the choice).
       break
     case .defaultBrowser:
-      // Express Browser: Android's prompt after 5 comment scrolls replaces Brave's screen.
+      // Express Browser: the Home's default-browser ask (`ExpressNtpScrollPrompts`) replaces
+      // Brave's screen.
       break
     case .rewards:
       presentBraveRewardsScreenCallout(skipSafeGuards: skipSafeGuards)

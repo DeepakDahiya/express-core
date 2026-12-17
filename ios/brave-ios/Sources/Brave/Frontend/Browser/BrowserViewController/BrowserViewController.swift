@@ -897,6 +897,7 @@ public class BrowserViewController: UIViewController {
     observeExpressAvatar()
     installExpressTrustMarker()
     installExpressPrompts()
+    installExpressShareLinks()
     view.addSubview(footer)
     view.addSubview(statusBarOverlay)
     view.addSubview(header)
