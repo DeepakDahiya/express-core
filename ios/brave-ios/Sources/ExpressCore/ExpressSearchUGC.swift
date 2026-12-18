@@ -93,16 +93,18 @@ public struct ExpressSearchUGC: Decodable {
   public let lastSeenTotal: Int
   /// 0–2: taps through the 3a fan so far, per user. 3a plays while this is below 2.
   public let firstSearchEngagements: Int
-  /// Three authors of the fan's takes, for its chip.
-  public let buttonAvatars: [ExpressSearchAvatar]
+  /// Three authors of the fan's takes, for its chip (none the reader blocked).
+  public var buttonAvatars: [ExpressSearchAvatar] {
+    allButtonAvatars.filter { !ExpressModeration.isBlocked(userID: $0.userID) }
+  }
   /// Five public takes for the 3a fan.
-  public let fanTakes: [ExpressComment]
+  public var fanTakes: [ExpressComment] { ExpressModeration.visible(allFanTakes) }
   /// The search words that matched, for the markers on captions.
   public let matchedWords: [String]
 
   // Case 2 (exact).
   public let exactPost: ExpressPost?
-  public let exactTakes: [ExpressComment]
+  public var exactTakes: [ExpressComment] { ExpressModeration.visible(allExactTakes) }
   /// How far the reader got in the post's takes last time (1-based; 0 for none).
   public let lastSeenIndex: Int
   /// The post was made through Start conversation (spec/04 "New conversation variant").
@@ -111,7 +113,7 @@ public struct ExpressSearchUGC: Decodable {
   public let startedBy: String?
 
   // Case 1 (compiled).
-  public let compiledTakes: [ExpressComment]
+  public var compiledTakes: [ExpressComment] { ExpressModeration.visible(allCompiledTakes) }
   /// The topic for "MORE ON #Topic", without "#".
   public let topicHashtag: String?
   /// Cases 1 and 2: the "MORE ON" sheet.
@@ -126,7 +128,18 @@ public struct ExpressSearchUGC: Decodable {
 
   // Cases 3 and 4.
   /// Real users active around this search, for the composer's faces (emoji only below 3).
-  public let composerAvatars: [ExpressSearchAvatar]
+  public var composerAvatars: [ExpressSearchAvatar] {
+    allComposerAvatars.filter { !ExpressModeration.isBlocked(userID: $0.userID) }
+  }
+
+  // As the server sent them. The takes and faces above leave out what the reader reported and
+  // whoever they blocked, as of each read (`ExpressModeration`), so an answer cached before a
+  // block shows without them.
+  private let allButtonAvatars: [ExpressSearchAvatar]
+  private let allFanTakes: [ExpressComment]
+  private let allExactTakes: [ExpressComment]
+  private let allCompiledTakes: [ExpressComment]
+  private let allComposerAvatars: [ExpressSearchAvatar]
 
   // Case 4 (none).
   public let trending: [ExpressPost]
@@ -164,21 +177,21 @@ public struct ExpressSearchUGC: Decodable {
     newSinceLastVisit = max(0, c.lenientInt(.newSinceLastVisit) ?? 0)
     lastSeenTotal = max(0, c.lenientInt(.lastSeenTotal) ?? 0)
     firstSearchEngagements = min(2, max(0, c.lenientInt(.firstSearchEngagements) ?? 0))
-    buttonAvatars = c.lossyArray(ExpressSearchAvatar.self, .buttonAvatars)
-    fanTakes = c.lossyArray(ExpressComment.self, .fanTakes)
+    allButtonAvatars = c.lossyArray(ExpressSearchAvatar.self, .buttonAvatars)
+    allFanTakes = c.lossyArray(ExpressComment.self, .fanTakes)
     matchedWords = ((try? c.decodeIfPresent([String].self, forKey: .matchedWords)) ?? [])
       .filter { !$0.isEmpty }
 
     let exact = rawCase == .exact ? try? c.nestedContainer(keyedBy: ExactKeys.self, forKey: .exact) : nil
     exactPost = exact.flatMap { try? $0.decodeIfPresent(ExpressPost.self, forKey: .post) }
-    exactTakes = exact?.lossyArray(ExpressComment.self, .takes) ?? []
+    allExactTakes = exact?.lossyArray(ExpressComment.self, .takes) ?? []
     lastSeenIndex = max(0, exact?.lenientInt(.lastSeenIndex) ?? 0)
     newConversation = exact?.lenientBool(.newConversation) ?? false
     startedBy = exact?.lenientString(.startedBy)
 
     let compiled =
       rawCase == .compiled ? try? c.nestedContainer(keyedBy: CompiledKeys.self, forKey: .compiled) : nil
-    compiledTakes = compiled?.lossyArray(ExpressComment.self, .takes) ?? []
+    allCompiledTakes = compiled?.lossyArray(ExpressComment.self, .takes) ?? []
     let hashtag = (try? compiled?.nestedContainer(keyedBy: TopicKeys.self, forKey: .topic))?
       .lenientString(.hashtag)?
       .replacingOccurrences(of: "#", with: "")
@@ -195,7 +208,7 @@ public struct ExpressSearchUGC: Decodable {
     queryMatches = (partial?.lossyArray(ExpressTextSpan.self, .matchedTerms) ?? [])
       .filter { $0.start >= 0 && $0.end > $0.start && $0.end <= queryLength }
     topTint = partial?.lenientString(.topTint)
-    composerAvatars =
+    allComposerAvatars =
       partial?.lossyArray(ExpressSearchAvatar.self, .composerAvatars)
       ?? none?.lossyArray(ExpressSearchAvatar.self, .composerAvatars) ?? []
     trending = rawCase == .none ? none?.lossyArray(ExpressPost.self, .trending) ?? [] : []

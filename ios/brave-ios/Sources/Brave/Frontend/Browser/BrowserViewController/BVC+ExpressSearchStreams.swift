@@ -25,16 +25,21 @@ extension BrowserViewController {
     from presenter: UIViewController,
     onClosed: @escaping (_ seen: Int, _ total: Int) -> Void
   ) {
-    guard !takes.isEmpty else { return }
+    // A results page built before a block or report still holds those takes; the stream leaves
+    // them out and opens at the same take (`ExpressModeration`).
+    let tappedID = takes.indices.contains(index) ? takes[index].id : nil
+    let shown = ExpressModeration.visible(takes)
+    let at = tappedID.flatMap { id in shown.firstIndex { $0.id == id } } ?? 0
+    guard !shown.isEmpty else { return }
     let stream = ExpressCommentsStream(
-      givenTakes: takes,
+      givenTakes: shown,
       title: title,
       // Android hands the sheet 1-based `index + 1`, and nothing for the first.
-      openAt: index > 0 ? min(index, takes.count - 1) + 1 : 0
+      openAt: at > 0 ? min(at, shown.count - 1) + 1 : 0
     )
     presentExpressSearchStream(
       // The takes keep their own posts for reactions and replies; this only names the sheet.
-      target: .post(id: takes.first?.postID ?? "", title: title),
+      target: .post(id: shown.first?.postID ?? "", title: title),
       postSource: nil,
       stream: stream,
       commentsFor: "takes",

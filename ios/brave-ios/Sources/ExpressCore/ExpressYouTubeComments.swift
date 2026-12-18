@@ -36,7 +36,10 @@ public enum ExpressYouTubeComments {
       accessToken: accessToken,
       client: client
     )
-    return merge(youtube: await youtube, express: await express, keepUnmatchedMirrors: true)
+    // YouTube's own copy of a comment the reader reported goes too (`ExpressModeration`).
+    return ExpressModeration.visible(
+      merge(youtube: await youtube, express: await express, keepUnmatchedMirrors: true)
+    )
   }
 
   /// Express copies replace YouTube's rows in YouTube's order; copies YouTube no longer lists
@@ -85,7 +88,9 @@ public enum ExpressYouTubeComments {
   ) async -> [ExpressComment] {
     async let youtube = replyComments(parentID: parent.youtubeId, session: client.session)
     async let express = expressReplies(to: expressID, accessToken: accessToken, client: client)
-    return merge(youtube: await youtube, express: await express, keepUnmatchedMirrors: true)
+    return ExpressModeration.visible(
+      merge(youtube: await youtube, express: await express, keepUnmatchedMirrors: true)
+    )
   }
 
   // MARK: Interactions
@@ -325,7 +330,7 @@ public enum ExpressYouTubeComments {
       (response as? HTTPURLResponse)?.statusCode == 200,
       let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     else { return [] }
-    return (json["items"] as? [[String: Any]] ?? []).compactMap { item in
+    let threads = (json["items"] as? [[String: Any]] ?? []).compactMap { item -> ExpressComment? in
       guard let snippet = item["snippet"] as? [String: Any],
         let top = snippet["topLevelComment"] as? [String: Any],
         let id = top["id"] as? String,
@@ -333,5 +338,7 @@ public enum ExpressYouTubeComments {
       else { return nil }
       return comment(id: id, snippet: inner, replyCount: 0)
     }
+    // Not one the reader reported through its UGC copy (`ExpressModeration`).
+    return ExpressModeration.visible(threads)
   }
 }

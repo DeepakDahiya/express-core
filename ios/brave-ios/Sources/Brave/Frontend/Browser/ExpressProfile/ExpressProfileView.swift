@@ -120,6 +120,8 @@ struct ExpressProfileView: View {
   @State private var showToast = false
   @State private var confirmingLogout = false
   @State private var addingPhone = false
+  /// Blocked accounts, from the ⋮ menu or the Account & safety card.
+  @State private var showingBlocked = false
   @State private var notificationsOn = ExpressPushManager.shared.isUserEnabled
 
   /// The return-visit count-up: each card counts from `from` to `to` in turn.
@@ -153,6 +155,11 @@ struct ExpressProfileView: View {
           .padding(.top, 12)
         }
         menuCard
+          .padding(.horizontal, 16)
+          .padding(.top, 24)
+        // Blocked accounts, the guidelines and legal pages, and Delete account
+        // (`ExpressAccountSafety.swift`).
+        ExpressProfileSafetyCard(showingBlocked: $showingBlocked, onDeleteAccount: deleteAccount)
           .padding(.horizontal, 16)
           .padding(.top, 24)
       }
@@ -225,6 +232,8 @@ struct ExpressProfileView: View {
         Spacer()
         Menu {
           Button("Settings", action: onOpenSettings)
+          Button("Blocked accounts") { showingBlocked = true }
+          Button("Delete account", role: .destructive, action: deleteAccount)
           Button("Version \(AppInfo.appVersion)") {}
             .disabled(true)
         } label: {
@@ -396,6 +405,11 @@ struct ExpressProfileView: View {
     RoundedRectangle(cornerRadius: 18)
       .fill(Color(ExpressProfileColors.card))
       .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(ExpressProfileColors.cardEdge), lineWidth: 1))
+  }
+
+  /// Two confirmations, then the account goes and the Profile closes (`ExpressAccountDeletion`).
+  private func deleteAccount() {
+    ExpressAccountDeletion.start(onDeleted: onClose)
   }
 
   // MARK: Data and the count-up

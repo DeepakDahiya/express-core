@@ -220,6 +220,9 @@ class SettingsViewController: TableViewController {
     var list = [
       defaultBrowserSection,
       makeFeaturesSection(),
+      // Express Browser: blocked accounts, community guidelines and Delete account (App Store
+      // guidelines 1.2 and 5.1.1(v)); the Profile has the same rows.
+      expressAccountSection,
       generalSection,
       displaySection,
       tabsSection,
@@ -354,6 +357,41 @@ class SettingsViewController: TableViewController {
     )
 
     return section
+  }()
+
+  private lazy var expressAccountSection: Static.Section = {
+    Static.Section(
+      header: .title("Account"),
+      rows: [
+        Row(
+          text: "Blocked accounts",
+          selection: { [unowned self] in
+            self.navigationController?.pushViewController(
+              ExpressBlockedAccountsScreen.make(),
+              animated: true
+            )
+          },
+          image: UIImage(systemName: "hand.raised"),
+          accessory: .disclosureIndicator
+        ),
+        Row(
+          text: "Community guidelines & reporting",
+          selection: { [unowned self] in
+            ExpressLegal.open(ExpressLegalLinks.communityGuidelines, over: self)
+          },
+          image: UIImage(systemName: "flag"),
+          accessory: .disclosureIndicator
+        ),
+        Row(
+          text: "Delete account",
+          selection: {
+            ExpressAccountDeletion.start()
+          },
+          cellClass: ExpressDestructiveButtonCell.self
+        ),
+      ],
+      footer: .title(ExpressAccountDeletion.explanation)
+    )
   }()
 
   private func makeFeaturesSection() -> Static.Section {
@@ -1052,8 +1090,22 @@ class SettingsViewController: TableViewController {
           },
           cellClass: MultilineValue1Cell.self
         ),
-        // Express Browser: Privacy Policy and Terms of Use opened brave.com pages; hidden until
-        // Express has its own privacy and terms pages, then they come back here.
+        // Express Browser: UGC's own Terms of Use and Privacy Policy (Brave's rows opened
+        // brave.com), in the in-app browser.
+        Row(
+          text: "Terms of Use",
+          selection: { [unowned self] in
+            ExpressLegal.open(ExpressLegalLinks.termsOfUse, over: self)
+          },
+          accessory: .disclosureIndicator
+        ),
+        Row(
+          text: "Privacy Policy",
+          selection: { [unowned self] in
+            ExpressLegal.open(ExpressLegalLinks.privacyPolicy, over: self)
+          },
+          accessory: .disclosureIndicator
+        ),
         Row(
           text: Strings.settingsLicenses,
           selection: { [unowned self] in
@@ -1505,5 +1557,17 @@ private class AppIconCell: UITableViewCell, Cell {
       imageView?.layer.borderWidth = 1
     }
     accessoryType = .disclosureIndicator
+  }
+}
+
+/// Settings › Account › Delete account, in the destructive colour.
+private final class ExpressDestructiveButtonCell: ButtonCell {
+  override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+    super.init(style: style, reuseIdentifier: reuseIdentifier)
+    tintColor = .braveErrorLabel
+  }
+
+  required init?(coder aDecoder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
   }
 }

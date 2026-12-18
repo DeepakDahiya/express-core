@@ -159,6 +159,7 @@ final class ExpressCommentsListModel: ObservableObject {
   private let account = ExpressAccount.shared
   private var didReportPostOpened = false
   private var uploadsSubscription: AnyCancellable?
+  private var moderationSubscription: AnyCancellable?
 
   init(mode: Mode) {
     self.mode = mode
@@ -170,6 +171,20 @@ final class ExpressCommentsListModel: ObservableObject {
         guard let self, key == self.parent?.listKey else { return }
         self.insertPosted(comment)
       }
+    // A report or a block takes its comments off this screen at once (the reel moves on from a
+    // page that empties, as for "Not interested"). Loads leave them out already.
+    moderationSubscription = ExpressModeration.shared.$revision
+      .dropFirst()
+      .sink { [weak self] _ in self?.dropHidden() }
+  }
+
+  /// Takes off the comments the reader has hidden since they loaded (`ExpressModeration`).
+  private func dropHidden() {
+    let hidden = comments.filter(ExpressModeration.isHidden)
+    guard !hidden.isEmpty else { return }
+    // Their take views end here, as a "Not interested" take's do.
+    for comment in hidden { ExpressTakeViews.end(takeID: comment.id, endedBy: .other) }
+    comments.removeAll(where: ExpressModeration.isHidden)
   }
 
   /// Where this screen's comments are posted. A stream of takes from several posts has nowhere.
@@ -257,9 +272,13 @@ final class ExpressCommentsListModel: ObservableObject {
         errorMessage = "Replies to YouTube comments can only be text for now."
         return false
       }
+      guard await ExpressTermsConsent.ensureAgreed() else { return false }
       return await post(text)
     }
     guard !content.isEmpty || !attachments.isEmpty, !isPosting else { return false }
+    // The terms, once, for a reader whose account never went through the sign-up (a guest
+    // made on the fly); declining keeps the take in the box.
+    guard await ExpressTermsConsent.ensureAgreed() else { return false }
     // Held while the account is made, so a second tap doesn't send it twice.
     isPosting = true
     defer { isPosting = false }
@@ -290,7 +309,9 @@ final class ExpressCommentsListModel: ObservableObject {
     if comments.isEmpty { state = .loading }
     if !isReplies, let takes = stream?.givenTakes {
       // Social search case 1: the takes it was given, from several posts, fetching nothing
-      // (Android's `showGivenTakes`). The server's totals are the takes themselves.
+      // (Android's `showGivenTakes`). The server's totals are the takes themselves. Hidden ones
+      // stay out (`ExpressModeration`).
+      let takes = ExpressModeration.visible(takes)
       comments = applyStream(to: takes)
       serverCommentCount = takes.count
       serverReactionCount = nil
@@ -633,6 +654,8 @@ struct ExpressCommentsSheetView: View {
         )
       }
     }
+    // Replies of a take that was just hidden (its author blocked) close back to a level showing.
+    .modifier(ExpressHiddenRepliesPop(path: $path))
     // A story's `comments_open` event, from opening to closing (`ExpressCommentsVisit`).
     .background(ExpressCommentsVisitProbe(target: target).frame(width: 0, height: 0))
   }
@@ -1474,10 +1497,14 @@ struct ExpressCommentComposer: View {
       // Start conversation: the take is handed over and the composer goes (Android's
       // `handOffSearchTake`); nothing is posted from here. False keeps it (a sign-in first).
       guard canSend else { return }
-      focused.wrappedValue = false
-      if conversation.onSend(text.trimmingCharacters(in: .whitespacesAndNewlines), files) {
-        DispatchQueue.main.async { draft = "" }
-        items = []
+      Task {
+        // The terms first, as for any post (`ExpressTermsConsent`); declining keeps the take.
+        guard await ExpressTermsConsent.ensureAgreed() else { return }
+        focused.wrappedValue = false
+        if conversation.onSend(text.trimmingCharacters(in: .whitespacesAndNewlines), files) {
+          DispatchQueue.main.async { draft = "" }
+          items = []
+        }
       }
       return
     }
@@ -2147,6 +2174,8 @@ struct ExpressCommentCard: View {
         Label("Not interested", systemImage: "hand.thumbsdown")
       }
     }
+    // Report and Block on someone else's take (`ExpressModerationUI.swift`).
+    ExpressModerationMenuItems(comment: comment, toast: toast)
   }
 
   /// Bursts from the chip that now shows the reader's emoji (or the react button), once the

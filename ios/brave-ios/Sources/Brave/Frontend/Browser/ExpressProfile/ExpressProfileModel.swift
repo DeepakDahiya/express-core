@@ -128,6 +128,39 @@ final class ExpressProfileModel: ObservableObject {
   /// Logout: takes this device's notifications off the account, then forgets the account here.
   func signOut() async {
     if account.validAccessToken != nil { ExpressAnalytics.shared.capture("Logout") }
+    await forgetAccount()
+  }
+
+  /// `DELETE user/me`, then the reader is signed out as by Logout and what this device kept about
+  /// the account goes (its blocks and reports included). Returns nil once it's deleted (in a dry
+  /// run: once the write was skipped), else why not; on failure the reader stays signed in.
+  func deleteAccount() async -> String? {
+    guard let token = account.validAccessToken else {
+      return "You’re not signed in, so there’s no account to delete."
+    }
+    let userID = account.claims?.userID
+    switch await client.deleteAccount(accessToken: token) {
+    case .done, .skipped:
+      break
+    case .unavailable:
+      return "Account deletion isn’t available right now. Please try again later."
+    case .failed(let message):
+      return message.map { "Couldn’t delete your account: \($0)" }
+        ?? "Couldn’t delete your account. Check your connection and try again."
+    }
+    ExpressAnalytics.shared.capture("Account Deleted")
+    await forgetAccount()
+    if let userID {
+      UserDefaults.standard.removeObject(forKey: Self.phoneVerifiedKey(userID))
+      UserDefaults.standard.removeObject(forKey: ExpressKarmaModel.labelSeenKey(for: userID))
+    }
+    ExpressModeration.shared.clearAll()
+    return nil
+  }
+
+  /// Signs out here: notifications off the account (a deleted account's are gone already, and
+  /// that call just fails), the cached picture and the tokens.
+  private func forgetAccount() async {
     await ExpressPushManager.shared.unregister()
     ExpressSelfAvatar.clear()
     account.signOut()

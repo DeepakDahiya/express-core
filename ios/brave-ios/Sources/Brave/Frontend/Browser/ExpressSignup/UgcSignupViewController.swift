@@ -75,6 +75,8 @@ final class UgcSignupViewController: UIViewController, UITextFieldDelegate,
   private let detailsError = UgcLabel()
   private var detailsErrorRow: UgcSpaced!
   private let jumpIn = UgcSignupCTA(title: "Jump in", showsArrow: true)
+  /// The terms line under Jump in (App Store guideline 1.2).
+  private let legalNote = UgcLegalNote()
 
   private let codeStep = UIStackView()
   private let codeTitle = UgcLabel()
@@ -326,6 +328,7 @@ final class UgcSignupViewController: UIViewController, UITextFieldDelegate,
       UgcSpaced(phoneField, top: 10),
       detailsErrorRow,
       UgcSpaced(jumpIn, top: 16),
+      UgcSpaced(legalNote, top: 12),
     ])
     form.axis = .vertical
     formSpaced = UgcSpaced(form, top: Self.formTop)
@@ -415,7 +418,7 @@ final class UgcSignupViewController: UIViewController, UITextFieldDelegate,
     var target = touch.view
     while let current = target, current !== view {
       if current is UIControl || current is UgcSignupField || current === codeBoxes
-        || current === codeSub
+        || current === codeSub || current === legalNote
       {
         return false
       }
@@ -554,6 +557,8 @@ final class UgcSignupViewController: UIViewController, UITextFieldDelegate,
       return
     }
     showError(nil, in: detailsErrorRow, label: detailsError)
+    // Continuing past the terms line under the button agrees to them (`UgcLegalNote`).
+    ExpressTermsConsent.markAgreed()
     let name = (nameField.textField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     self.digits = digits
 
@@ -857,6 +862,8 @@ final class UgcSignupViewController: UIViewController, UITextFieldDelegate,
     guard !verifying else { return }
     view.endEditing(true)
     track("Registration Skipped (Auto Login)", flow: "signup")
+    // The terms line covers this way in too (`UgcLegalNote`).
+    ExpressTermsConsent.markAgreed()
     // Back to the browser at once; the account follows in the background (UgcGuestLogin).
     onSkip()
   }

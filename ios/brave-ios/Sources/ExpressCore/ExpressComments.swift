@@ -327,7 +327,9 @@ public struct ExpressCommentsResponse: Decodable {
         }
       }
     }
-    self.comments = comments
+    // Takes the reader reported, and everything by people they blocked, never reach a screen
+    // (`ExpressModeration`); their own comments always do.
+    self.comments = ExpressModeration.visible(comments)
     parentComment = try? c.decodeIfPresent(ExpressComment.self, forKey: .parentComment)
     commentCount = c.lenientInt(.commentCount)
     // A post's totals come as postReactions (newer servers), a page's as pageReactions; both are

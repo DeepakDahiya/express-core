@@ -19,6 +19,9 @@ extension BrowserViewController {
         self?.topToolbar.expressAvatarButton.setAvatar(isSignedIn ? url : nil)
       }
     model.refreshIfStale()
+    // Blocks and reports that waited for the server go now, and the blocked list is refreshed
+    // (`ExpressModeration`); it syncs again whenever the account changes.
+    ExpressModeration.shared.syncIfStale()
     observeExpressSignInPrompts()
     ExpressPushManager.shared.openTarget = { [weak self] payload in
       self?.openExpressNotification(payload)

@@ -38,6 +38,9 @@ struct ExpressToastAction {
   /// reading it aren't redrawn for nothing.
   fileprivate weak var presenter: ExpressToastPresenter?
 
+  /// A host above is showing toasts (without one, calls do nothing).
+  @MainActor var isHosted: Bool { presenter != nil }
+
   @MainActor func callAsFunction(_ toast: ExpressToast) {
     presenter?.show(toast)
   }

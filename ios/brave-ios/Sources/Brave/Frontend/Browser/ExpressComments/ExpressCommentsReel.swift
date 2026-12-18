@@ -1781,6 +1781,8 @@ private struct ExpressReelVideoPage: View {
             Label("Not interested", systemImage: "hand.thumbsdown")
           }
         }
+        // Report and Block on someone else's take (`ExpressModerationUI.swift`).
+        ExpressModerationMenuItems(comment: comment, toast: toast)
       } label: {
         Image(systemName: "ellipsis")
           .font(.system(size: 22, weight: .semibold))
